@@ -1,5 +1,6 @@
 #include "graphics.h"
 #include "config.h"
+#include "font.h"
 
 
 #define FRAME_A_ADDRESS 0x08000000
@@ -118,6 +119,125 @@ void graphics_draw_triangle(int x, int y, int width, int height, uint8_t color, 
 
        graphics_draw_horizontal_line(x + offsetX, y + dy, rowWidth, color);
     }
+}
+
+static const uint8_t *graphics_get_glyph(char character) {
+
+// Convert lowercase letter into uppercase
+if (character >= 'a' && character <= 'z') {
+    character = character - 'a' + 'A';
+}
+
+// Letters
+if (character >= 'A' && character <= 'Z') {
+    return font_letters[character - 'A'];
+}
+
+// Digits
+if ( character >= '0' && character <= '9') {
+    return font_digits[character - '0'];
+}
+
+// Special characters
+switch (character) {
+    case ' ': return font_space;
+    case '-': return font_dash;
+    case ':': return font_colon;
+    case '%': return font_percent;
+    case '!': return font_exclamation;
+    case '/': return font_slash;
+    case '?': return font_question;
+
+    default: return font_question;
+}
+
+}
+
+void graphics_draw_char(
+    int x, int y, char character, 
+    uint8_t color, int scale
+) {
+    if (scale <= 0) {
+        return;
+    }
+
+    const uint8_t *glyph = graphics_get_glyph(character);
+
+    for (int row = 0; row < FONT_HEIGHT; row++) {
+        for (int col = 0; col < FONT_WIDTH; col++) {
+
+            uint8_t mask = 1u << (FONT_WIDTH - 1 - col);
+
+            if (glyph[row] & mask) {
+                graphics_draw_rect(
+                    x + col * scale, 
+                    y + row * scale, 
+                    scale, 
+                    scale, 
+                    color
+                );
+
+            }
+        }
+    }
+}
+
+void graphics_draw_text(
+    int x, int y, const char *text,
+    uint8_t color, int scale
+) {
+    if (text == 0 || scale <= 0) {
+        return;
+    }
+
+    while (*text != '\0') {
+        graphics_draw_char(
+            x,
+            y,
+            *text,
+            color,
+            scale
+        );
+
+        x += (FONT_WIDTH + FONT_SPACEING) * scale;
+
+        text++;
+    }
+}
+
+int graphics_text_width(const char *text, int scale) {
+   
+    if (text == 0 || scale <= 0) {
+        return 0;
+    }
+
+    int length = 0;
+
+    while (*text != '\0') {
+        length++;
+        text++;
+    }
+
+    if (length == 0) {
+        return 0;
+    }
+
+    return (
+        length * FONT_WIDTH + 
+        (length - 1) * FONT_SPACEING
+    ) * scale;
+}
+
+
+void graphics_draw_centered_text(
+    int y, const char *text, 
+    uint8_t color, int scale
+) {
+    int width = graphics_text_width(text, scale);
+
+    int x = (VGA_WIDTH - width) / 2;
+
+    graphics_draw_text(x, y, text, color, scale);
 }
 
 void graphics_init(void) {

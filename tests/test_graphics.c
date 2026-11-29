@@ -430,7 +430,187 @@ int main(void) {
     printf("Test 18 passed: Camera follows player\n");
 
 
-    printf("\nAll 18 graphics tests passed!\n");
+// Test 19: Character rendering
+graphics_clear(0x00);
 
-    return 0;
+graphics_draw_char(10, 10, 'A', 0xFF, 1);
+
+// First row: 01110
+assert(graphics_get_pixel(10, 10) == 0x00);
+assert(graphics_get_pixel(11, 10) == 0xFF);
+assert(graphics_get_pixel(12, 10) == 0xFF);
+assert(graphics_get_pixel(13, 10) == 0xFF);
+assert(graphics_get_pixel(14, 10) == 0x00);
+
+// Fourth row: 11111
+for (int x = 10; x < 15; x++) {
+    assert(graphics_get_pixel(x, 13) == 0xFF);
+}
+
+printf("Test 19 passed: Character rendering\n");
+
+
+// Test 20: Character scaling
+graphics_clear(0x00);
+
+graphics_draw_char(10, 10, 'A', 0xFF, 2);
+
+// First active font pixel becomes a 2x2 rectangle
+assert(graphics_get_pixel(12, 10) == 0xFF);
+assert(graphics_get_pixel(13, 10) == 0xFF);
+assert(graphics_get_pixel(12, 11) == 0xFF);
+assert(graphics_get_pixel(13, 11) == 0xFF);
+
+// First inactive font pixel remains empty
+assert(graphics_get_pixel(10, 10) == 0x00);
+assert(graphics_get_pixel(11, 11) == 0x00);
+
+// Outside character boundaries
+assert(graphics_get_pixel(20, 10) == 0x00);
+assert(graphics_get_pixel(12, 24) == 0x00);
+
+printf("Test 20 passed: Character scaling\n");
+
+
+// Test 21: String rendering and spacing
+graphics_clear(0x00);
+
+graphics_draw_text(10, 10, "AA", 0xFF, 1);
+
+// First character
+assert(graphics_get_pixel(11, 10) == 0xFF);
+
+// Second character starts at x = 16
+assert(graphics_get_pixel(17, 10) == 0xFF);
+
+// Spacing column between characters
+for (int y = 10; y < 17; y++) {
+    assert(graphics_get_pixel(15, y) == 0x00);
+}
+
+printf("Test 21 passed: Text spacing\n");
+
+
+// Test 22: Text width calculation
+assert(graphics_text_width("A", 1) == 5);
+assert(graphics_text_width("AB", 1) == 11);
+assert(graphics_text_width("ABC", 1) == 17);
+assert(graphics_text_width("ABC", 2) == 34);
+assert(graphics_text_width("A B", 1) == 17);
+assert(graphics_text_width("", 1) == 0);
+assert(graphics_text_width("ABC", 0) == 0);
+
+printf("Test 22 passed: Text width\n");
+
+
+// Test 23: Centered text
+graphics_clear(0x00);
+
+graphics_draw_centered_text(10, "AA", 0xFF, 2);
+
+// Text width = 22
+// Starting x = (320 - 22) / 2 = 149
+int text_start = (VGA_WIDTH - 22) / 2;
+
+assert(graphics_get_pixel(text_start + 2, 10) == 0xFF);
+assert(graphics_get_pixel(text_start - 1, 10) == 0x00);
+
+printf("Test 23 passed: Centered text\n");
+
+
+// Test 24: Character clipping
+graphics_clear(0x00);
+
+// Partially outside left and top boundaries
+graphics_draw_char(-2, -1, 'A', 0xFF, 1);
+
+// Fourth glyph row appears at screen y = 2
+assert(graphics_get_pixel(0, 2) == 0xFF);
+assert(graphics_get_pixel(1, 2) == 0xFF);
+assert(graphics_get_pixel(2, 2) == 0xFF);
+assert(graphics_get_pixel(3, 2) == 0x00);
+
+// Partially outside right and bottom boundaries
+graphics_draw_char(
+    VGA_WIDTH - 2,
+    VGA_HEIGHT - 2,
+    'A',
+    0xFF,
+    1
+);
+
+assert(
+    graphics_get_pixel(VGA_WIDTH - 1, VGA_HEIGHT - 2)
+    == 0xFF
+);
+
+printf("Test 24 passed: Text clipping\n");
+
+
+// Test 25: Lowercase conversion
+graphics_clear(0x00);
+
+graphics_draw_char(10, 10, 'A', 0xFF, 1);
+graphics_draw_char(20, 10, 'a', 0xFF, 1);
+
+for (int y = 0; y < 7; y++) {
+    for (int x = 0; x < 5; x++) {
+        assert(
+            graphics_get_pixel(10 + x, 10 + y) ==
+            graphics_get_pixel(20 + x, 10 + y)
+        );
+    }
+}
+
+printf("Test 25 passed: Lowercase conversion\n");
+
+
+// Test 26: Transparent text background
+graphics_clear(0x49);
+
+graphics_draw_char(10, 10, 'A', 0xFF, 1);
+
+// Inactive font pixel preserves background
+assert(graphics_get_pixel(10, 10) == 0x49);
+
+// Active font pixel changes color
+assert(graphics_get_pixel(11, 10) == 0xFF);
+
+// Space must preserve background
+graphics_draw_char(20, 20, ' ', 0xFF, 1);
+
+for (int y = 20; y < 27; y++) {
+    for (int x = 20; x < 25; x++) {
+        assert(graphics_get_pixel(x, y) == 0x49);
+    }
+}
+
+printf("Test 26 passed: Transparent text\n");
+
+
+// Test 27: Invalid text parameters
+graphics_clear(0x00);
+
+graphics_draw_char(10, 10, 'A', 0xFF, 0);
+graphics_draw_char(10, 10, 'A', 0xFF, -1);
+
+graphics_draw_text(10, 10, "", 0xFF, 1);
+graphics_draw_text(10, 10, 0, 0xFF, 1);
+
+assert(graphics_text_width(0, 1) == 0);
+
+for (int y = 0; y < VGA_HEIGHT; y++) {
+    for (int x = 0; x < VGA_WIDTH; x++) {
+        assert(graphics_get_pixel(x, y) == 0x00);
+    }
+}
+
+printf("Test 27 passed: Invalid text parameters\n");
+
+
+printf("\nAll 27 graphics tests passed!\n");
+
+return 0;
+
+
 }
