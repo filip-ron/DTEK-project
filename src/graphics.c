@@ -162,7 +162,7 @@ void graphics_render(const GameState *state) {
         0,
         GROUND_Y,
         VGA_WIDTH,
-        2,
+        GROUND_LINE_HEIGHT,
         COLOR_GROUND_LINE
     );
 

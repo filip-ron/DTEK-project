@@ -19,6 +19,7 @@ int main(void) {
     state.player.y = 180;
     state.player.width = 20;
     state.player.height = 20;
+    
 
     // Spike
     state.spike_count = 5;
@@ -37,6 +38,7 @@ int main(void) {
     state.blocks[2] = (Block){850, 170, 30, 30};
 
     state.camera_x = 0;
+    state.status = GAME_RUNNING;
 
     // Initialize VGA graphics
     graphics_init();

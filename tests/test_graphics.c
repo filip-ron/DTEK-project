@@ -117,27 +117,28 @@ int main(void) {
     // Test 9: Ground rendering and highlight
     // ============================================================
     GameState ground_state = {0};
-    ground_state.status = GAME_RUNNING;
+       ground_state.status = GAME_RUNNING;
 
-    graphics_render(&ground_state);
+       graphics_render(&ground_state);
 
-    // Background above the ground
-    assert(graphics_get_pixel(100, GROUND_Y - 1)
-           == COLOR_BACKGROUND);
+       // Background above the ground
+       assert(graphics_get_pixel(100, GROUND_Y - 1)
+       == COLOR_BACKGROUND);
 
-    // Two-pixel ground highlight
-    assert(graphics_get_pixel(100, GROUND_Y)
-           == COLOR_GROUND_LINE);
-    assert(graphics_get_pixel(100, GROUND_Y + 1)
-           == COLOR_GROUND_LINE);
+       // Ground highlight
+       for (int y = GROUND_Y; y < GROUND_Y + GROUND_LINE_HEIGHT; y++) {
+              assert(graphics_get_pixel(100, y)
+              == COLOR_GROUND_LINE);
+       }
 
-    // Regular ground below the highlight
-    assert(graphics_get_pixel(100, GROUND_Y + 2)
-           == COLOR_GROUND);
-    assert(graphics_get_pixel(100, VGA_HEIGHT - 1)
-           == COLOR_GROUND);
+       // Regular ground below the highlight
+       assert(graphics_get_pixel(100, GROUND_Y + GROUND_LINE_HEIGHT)
+              == COLOR_GROUND);
 
-    printf("Test 9 passed: Ground rendering and highlight\n");
+       assert(graphics_get_pixel(100, VGA_HEIGHT - 1)
+              == COLOR_GROUND);
+
+       printf("Test 9 passed: Ground rendering and highlight\n");
 
 
     // ============================================================
