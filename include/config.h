@@ -41,5 +41,8 @@
 #define MAX_SPIKES 20
 #define MAX_BLOCKS 40
 
+// Game timing
+#define GAME_TICK_HZ 60
+
 
 #endif
