@@ -34,6 +34,8 @@ void graphics_draw_centered_text(
     uint8_t color, int scale
 );
 
+void graphics_draw_progress(int percentage);
+
 void graphics_swap_buffers(void);
 void graphics_render(const GameState *state);
 

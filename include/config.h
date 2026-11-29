@@ -34,6 +34,18 @@
 #define UI_PANEL_HEIGHT 115
 #define UI_BORDER_WIDTH 2
 
+// Progress bar dimensions
+#define PROGRESS_BAR_X 60
+#define PROGRESS_BAR_Y 12
+#define PROGRESS_BAR_WIDTH 170
+#define PROGRESS_BAR_HEIGHT 10
+#define PROGRESS_BAR_BORDER 2
+
+// Progress bar colors
+#define COLOR_PROGRESS_BORDER 0xFF
+#define COLOR_PROGRESS_BACKGROUND 0x25
+#define COLOR_PROGRESS_FILL 0x1C
+
 // Game object colors
 #define COLOR_BACKGROUND 0x01
 #define COLOR_GROUND 0x49

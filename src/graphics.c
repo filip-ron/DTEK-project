@@ -240,6 +240,80 @@ void graphics_draw_centered_text(
     graphics_draw_text(x, y, text, color, scale);
 }
 
+void graphics_draw_progress(int percentage) {
+
+    // Clamp percentage between 0 and 100
+    if (percentage < 0) {
+        percentage = 0;
+    }
+
+    if (percentage > 100) {
+        percentage = 100;
+    }
+
+    int inner_width =
+        PROGRESS_BAR_WIDTH - 2 * PROGRESS_BAR_BORDER;
+
+    int inner_height =
+        PROGRESS_BAR_HEIGHT - 2 * PROGRESS_BAR_BORDER;
+
+    int fill_width = (inner_width * percentage) / 100;
+
+    // Outer border
+    graphics_draw_rect(
+        PROGRESS_BAR_X,
+        PROGRESS_BAR_Y,
+        PROGRESS_BAR_WIDTH,
+        PROGRESS_BAR_HEIGHT,
+        COLOR_PROGRESS_BORDER
+    );
+
+    // Empty progress bar
+    graphics_draw_rect(
+        PROGRESS_BAR_X + PROGRESS_BAR_BORDER,
+        PROGRESS_BAR_Y + PROGRESS_BAR_BORDER,
+        inner_width,
+        inner_height,
+        COLOR_PROGRESS_BACKGROUND
+    );
+
+    // Filled portion
+    graphics_draw_rect(
+        PROGRESS_BAR_X + PROGRESS_BAR_BORDER,
+        PROGRESS_BAR_Y + PROGRESS_BAR_BORDER,
+        fill_width,
+        inner_height,
+        COLOR_PROGRESS_FILL
+    );
+
+    // Convert percentage into string
+    char text[5];
+    int index = 0;
+
+    if (percentage == 100) {
+        text[index++] = '1';
+        text[index++] = '0';
+        text[index++] = '0';
+    } else {
+        if ( percentage >= 10) {
+            text[index++] = '0' + percentage / 10;
+        } 
+        text[index++] = '0' + percentage % 10;
+    }
+
+    text[index++] = '%';
+    text[index] = '\0';
+
+    // Draw percentage next to the bar
+    graphics_draw_text(
+        PROGRESS_BAR_X + PROGRESS_BAR_WIDTH + 8,
+        PROGRESS_BAR_Y + 1,
+        text, 
+        COLOR_TEXT_WHITE,
+        1
+    );
+}
+
 void graphics_init(void) {
 #ifdef GRAPHICS_TEST
     draw_buffer = test_buffer;

@@ -828,7 +828,200 @@ for (int y = 0; y < VGA_HEIGHT; y++) {
 printf("Test 36 passed: Null game state\n");
 
 
-printf("\nAll 36 graphics tests passed!\n");
+// Test 37: Empty progress bar
+graphics_clear(0x00);
+
+graphics_draw_progress(0);
+
+assert(graphics_get_pixel(
+    PROGRESS_BAR_X,
+    PROGRESS_BAR_Y
+) == COLOR_PROGRESS_BORDER);
+
+assert(graphics_get_pixel(
+    PROGRESS_BAR_X + PROGRESS_BAR_BORDER,
+    PROGRESS_BAR_Y + PROGRESS_BAR_BORDER
+) == COLOR_PROGRESS_BACKGROUND);
+
+printf("Test 37 passed: Empty progress bar\n");
+
+
+// Test 38: Half-filled progress bar
+graphics_clear(0x00);
+
+graphics_draw_progress(50);
+
+int progress_inner_x =
+    PROGRESS_BAR_X + PROGRESS_BAR_BORDER;
+
+int progress_inner_y =
+    PROGRESS_BAR_Y + PROGRESS_BAR_BORDER;
+
+int progress_inner_width =
+    PROGRESS_BAR_WIDTH - 2 * PROGRESS_BAR_BORDER;
+
+int half_width = progress_inner_width / 2;
+
+assert(graphics_get_pixel(
+    progress_inner_x,
+    progress_inner_y
+) == COLOR_PROGRESS_FILL);
+
+assert(graphics_get_pixel(
+    progress_inner_x + half_width - 1,
+    progress_inner_y
+) == COLOR_PROGRESS_FILL);
+
+assert(graphics_get_pixel(
+    progress_inner_x + half_width,
+    progress_inner_y
+) == COLOR_PROGRESS_BACKGROUND);
+
+printf("Test 38 passed: Half-filled progress bar\n");
+
+
+// Test 39: Full progress bar
+graphics_clear(0x00);
+
+graphics_draw_progress(100);
+
+for (int x = 0; x < progress_inner_width; x++) {
+    assert(graphics_get_pixel(
+        progress_inner_x + x,
+        progress_inner_y
+    ) == COLOR_PROGRESS_FILL);
+}
+
+// Right border remains intact
+assert(graphics_get_pixel(
+    PROGRESS_BAR_X + PROGRESS_BAR_WIDTH - 1,
+    progress_inner_y
+) == COLOR_PROGRESS_BORDER);
+
+printf("Test 39 passed: Full progress bar\n");
+
+
+// Test 40: Negative percentage
+graphics_clear(0x00);
+
+graphics_draw_progress(-20);
+
+for (int x = 0; x < progress_inner_width; x++) {
+    assert(graphics_get_pixel(
+        progress_inner_x + x,
+        progress_inner_y
+    ) == COLOR_PROGRESS_BACKGROUND);
+}
+
+printf("Test 40 passed: Negative percentage\n");
+
+
+// Test 41: Percentage above 100
+graphics_clear(0x00);
+
+graphics_draw_progress(150);
+
+for (int x = 0; x < progress_inner_width; x++) {
+    assert(graphics_get_pixel(
+        progress_inner_x + x,
+        progress_inner_y
+    ) == COLOR_PROGRESS_FILL);
+}
+
+printf("Test 41 passed: Percentage above 100\n");
+
+
+// Test 42: Percentage text rendering
+graphics_clear(0x00);
+
+graphics_draw_progress(42);
+
+int percentage_text_x =
+    PROGRESS_BAR_X + PROGRESS_BAR_WIDTH + 8;
+
+int percentage_text_y = PROGRESS_BAR_Y + 1;
+
+// Compare with directly rendered text
+graphics_draw_text(
+    percentage_text_x,
+    percentage_text_y + 30,
+    "42%",
+    COLOR_TEXT_WHITE,
+    1
+);
+
+for (int y = 0; y < 7; y++) {
+    for (int x = 0; x < 17; x++) {
+        assert(graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y
+        ) == graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y + 30
+        ));
+    }
+}
+
+printf("Test 42 passed: Percentage text rendering\n");
+
+
+// Test 43: Three-digit percentage text
+graphics_clear(0x00);
+
+graphics_draw_progress(100);
+
+graphics_draw_text(
+    percentage_text_x,
+    percentage_text_y + 30,
+    "100%",
+    COLOR_TEXT_WHITE,
+    1
+);
+
+for (int y = 0; y < 7; y++) {
+    for (int x = 0; x < 23; x++) {
+        assert(graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y
+        ) == graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y + 30
+        ));
+    }
+}
+
+printf("Test 43 passed: Three-digit percentage text\n");
+
+
+// Test 44: Single-digit percentage text
+graphics_clear(0x00);
+
+graphics_draw_progress(5);
+
+graphics_draw_text(
+    percentage_text_x,
+    percentage_text_y + 30,
+    "5%",
+    COLOR_TEXT_WHITE,
+    1
+);
+
+for (int y = 0; y < 7; y++) {
+    for (int x = 0; x < 23; x++) {
+        assert(graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y
+        ) == graphics_get_pixel(
+            percentage_text_x + x,
+            percentage_text_y + y + 30
+        ));
+    }
+}
+
+printf("Test 44 passed: Single-digit percentage text\n");
+
+
+printf("\nAll 44 graphics tests passed!\n");
 
 return 0;
 
