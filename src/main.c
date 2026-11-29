@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include "graphics.h"
 #include "game.h"
+#include "player.h"
+#include "input.h"
 
 void handle_exception(void) {
     while (1) {}
@@ -51,3 +53,4 @@ int main(void) {
 
     return 0;
 }
+
