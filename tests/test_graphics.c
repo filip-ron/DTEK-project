@@ -117,6 +117,7 @@ int main(void) {
     // Test 9: Ground rendering and highlight
     // ============================================================
     GameState ground_state = {0};
+    ground_state.status = GAME_RUNNING;
 
     graphics_render(&ground_state);
 
@@ -143,36 +144,38 @@ int main(void) {
     // Test 10: Player rendering with border
     // ============================================================
     GameState player_state = {0};
+    player_state.status = GAME_RUNNING;
 
-    player_state.player.x = 50;
+    player_state.player.x = PLAYER_SCREEN_X;
     player_state.player.y = 100;
     player_state.player.width = 20;
     player_state.player.height = 20;
+    player_state.camera_x = 0;
 
     graphics_render(&player_state);
 
     // Outer border
-    assert(graphics_get_pixel(50, 100)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
            == COLOR_PLAYER_BORDER);
-    assert(graphics_get_pixel(69, 119)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 19, 119)
            == COLOR_PLAYER_BORDER);
-    assert(graphics_get_pixel(51, 110)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 1, 110)
            == COLOR_PLAYER_BORDER);
 
     // Bright interior
-    assert(graphics_get_pixel(52, 102)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 2, 102)
            == COLOR_PLAYER);
-    assert(graphics_get_pixel(67, 117)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 17, 117)
            == COLOR_PLAYER);
-    assert(graphics_get_pixel(60, 110)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
            == COLOR_PLAYER);
 
     // Outside player
-    assert(graphics_get_pixel(49, 100)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X - 1, 100)
            == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(70, 100)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 20, 100)
            == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(50, 120)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 120)
            == COLOR_BACKGROUND);
 
     printf("Test 10 passed: Player rendering with border\n");
@@ -182,26 +185,27 @@ int main(void) {
     // Test 11: Normal spike with border
     // ============================================================
     GameState spike_state = {0};
+    spike_state.status = GAME_RUNNING;
 
     spike_state.spike_count = 1;
     spike_state.spikes[0].x = 100;
     spike_state.spikes[0].y = 100;
-    spike_state.spikes[0].width = 7;
-    spike_state.spikes[0].height = 4;
+    spike_state.spikes[0].width = 15;
+    spike_state.spikes[0].height = 12;
     spike_state.spikes[0].upside_down = false;
 
     graphics_render(&spike_state);
 
     // Outer triangle border
-    assert(graphics_get_pixel(103, 100)
+    assert(graphics_get_pixel(107, 100)
            == COLOR_SPIKE_BORDER);
-    assert(graphics_get_pixel(100, 103)
+    assert(graphics_get_pixel(100, 111)
            == COLOR_SPIKE_BORDER);
-    assert(graphics_get_pixel(106, 103)
+    assert(graphics_get_pixel(114, 111)
            == COLOR_SPIKE_BORDER);
 
     // Inner triangle
-    assert(graphics_get_pixel(103, 102)
+    assert(graphics_get_pixel(107, 105)
            == COLOR_SPIKE);
 
     // Outside triangle
@@ -215,12 +219,13 @@ int main(void) {
     // Test 12: Upside-down spike with border
     // ============================================================
     GameState upside_down_state = {0};
+    upside_down_state.status = GAME_RUNNING;
 
     upside_down_state.spike_count = 1;
     upside_down_state.spikes[0].x = 100;
     upside_down_state.spikes[0].y = 100;
-    upside_down_state.spikes[0].width = 7;
-    upside_down_state.spikes[0].height = 4;
+    upside_down_state.spikes[0].width = 15;
+    upside_down_state.spikes[0].height = 12;
     upside_down_state.spikes[0].upside_down = true;
 
     graphics_render(&upside_down_state);
@@ -228,17 +233,17 @@ int main(void) {
     // Outer triangle border
     assert(graphics_get_pixel(100, 100)
            == COLOR_SPIKE_BORDER);
-    assert(graphics_get_pixel(106, 100)
+    assert(graphics_get_pixel(114, 100)
            == COLOR_SPIKE_BORDER);
-    assert(graphics_get_pixel(103, 103)
+    assert(graphics_get_pixel(107, 111)
            == COLOR_SPIKE_BORDER);
 
     // Inner triangle
-    assert(graphics_get_pixel(103, 101)
+    assert(graphics_get_pixel(107, 106)
            == COLOR_SPIKE);
 
     // Outside triangle
-    assert(graphics_get_pixel(100, 103)
+    assert(graphics_get_pixel(100, 111)
            == COLOR_BACKGROUND);
 
     printf("Test 12 passed: Upside-down spike with border\n");
@@ -248,6 +253,7 @@ int main(void) {
     // Test 13: Block rendering
     // ============================================================
     GameState block_state = {0};
+    block_state.status = GAME_RUNNING;
 
     block_state.block_count = 1;
     block_state.blocks[0].x = 100;
@@ -274,6 +280,7 @@ int main(void) {
     // Test 14: Camera scrolling with spikes
     // ============================================================
     GameState camera_state = {0};
+    camera_state.status = GAME_RUNNING;
 
     camera_state.camera_x = 50;
     camera_state.spike_count = 1;
@@ -300,6 +307,7 @@ int main(void) {
     // Test 15: Completely off-screen spike
     // ============================================================
     GameState offscreen_state = {0};
+    offscreen_state.status = GAME_RUNNING;
 
     offscreen_state.spike_count = 1;
     offscreen_state.spikes[0].x = 400;
@@ -319,6 +327,7 @@ int main(void) {
     // Test 16: Camera scrolling with blocks
     // ============================================================
     GameState camera_block_state = {0};
+    camera_block_state.status = GAME_RUNNING;
 
     camera_block_state.camera_x = 80;
     camera_block_state.block_count = 1;
@@ -346,7 +355,10 @@ int main(void) {
     GameState first_frame = {0};
     GameState second_frame = {0};
 
-    first_frame.player.x = 50;
+    first_frame.status = GAME_RUNNING;
+    second_frame.status = GAME_RUNNING;
+
+    first_frame.player.x = PLAYER_SCREEN_X;
     first_frame.player.y = 100;
     first_frame.player.width = 20;
     first_frame.player.height = 20;
@@ -354,28 +366,70 @@ int main(void) {
     graphics_render(&first_frame);
 
     // Player exists in first frame
-    assert(graphics_get_pixel(50, 100)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
            == COLOR_PLAYER_BORDER);
-    assert(graphics_get_pixel(60, 110)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
            == COLOR_PLAYER);
 
     // Render second frame without a player
     graphics_render(&second_frame);
 
     // Old player pixels should now be background
-    assert(graphics_get_pixel(50, 100)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
            == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(60, 110)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
            == COLOR_BACKGROUND);
 
     // Ground should still exist
-    assert(graphics_get_pixel(50, GROUND_Y)
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, GROUND_Y)
            == COLOR_GROUND_LINE);
 
     printf("Test 17 passed: Frame clearing\n");
 
 
-    printf("\nAll 17 graphics tests passed!\n");
+    // ============================================================
+    // Test 18: Camera follows player in world coordinates
+    // ============================================================
+    GameState follow_state = {0};
+    follow_state.status = GAME_RUNNING;
+
+    follow_state.player.x = PLAYER_SCREEN_X;
+    follow_state.player.y = 100;
+    follow_state.player.width = 20;
+    follow_state.player.height = 20;
+    follow_state.camera_x = 0;
+
+    graphics_render(&follow_state);
+
+    // Verify initial player position
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
+           == COLOR_PLAYER_BORDER);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
+           == COLOR_PLAYER);
+
+    // Move the player forward in world coordinates
+    follow_state.player.x += 100;
+
+    // Camera follows the player
+    follow_state.camera_x =
+        follow_state.player.x - PLAYER_SCREEN_X;
+
+    graphics_render(&follow_state);
+
+    // Player should remain at the same screen position
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
+           == COLOR_PLAYER_BORDER);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
+           == COLOR_PLAYER);
+
+    // Player should not appear at its world position
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 100, 100)
+           == COLOR_BACKGROUND);
+
+    printf("Test 18 passed: Camera follows player\n");
+
+
+    printf("\nAll 18 graphics tests passed!\n");
 
     return 0;
 }

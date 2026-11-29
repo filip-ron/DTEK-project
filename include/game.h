@@ -23,9 +23,17 @@ typedef struct {
 typedef struct {
     int x;
     int y;
-    int height;
     int width;
+    int height;
 } Block;
+
+typedef enum {
+    GAME_MENU,
+    GAME_RUNNING,
+    GAME_PAUSED,
+    GAME_OVER,
+    GAME_WON
+} GameStatus;
 
 typedef struct {
     Player player;
@@ -34,7 +42,10 @@ typedef struct {
     Block blocks[MAX_BLOCKS];
     int block_count;
     int camera_x;
+    GameStatus status;
 } GameState;
+
+
 
 
 #endif

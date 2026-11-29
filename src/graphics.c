@@ -166,10 +166,10 @@ void graphics_render(const GameState *state) {
         COLOR_GROUND_LINE
     );
 
-
+    int player_screen_x = state->player.x - state->camera_x;
 
     graphics_draw_rect(
-        state->player.x, 
+        player_screen_x,
         state->player.y, 
         state->player.width, 
         state->player.height, 
@@ -177,7 +177,7 @@ void graphics_render(const GameState *state) {
     ); //Draw the player 
 
     graphics_draw_rect(
-        state->player.x + PLAYER_BORDER_WIDTH, 
+        player_screen_x + PLAYER_BORDER_WIDTH, 
         state->player.y + PLAYER_BORDER_WIDTH, 
         state->player.width - (2 * PLAYER_BORDER_WIDTH), 
         state->player.height - (2 * PLAYER_BORDER_WIDTH), 

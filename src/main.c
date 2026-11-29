@@ -15,7 +15,7 @@ int main(void) {
     GameState state;
 
     // Player
-    state.player.x = 50;
+    state.player.x = PLAYER_SCREEN_X;
     state.player.y = 180;
     state.player.width = 20;
     state.player.height = 20;
@@ -42,23 +42,23 @@ int main(void) {
     graphics_init();
 
     while (1) {
-		graphics_render(&state);
-        graphics_swap_buffers();
+    graphics_render(&state);
+    graphics_swap_buffers();
 
-        // Move camera one pixel forward
-        state.camera_x++;
+    // Move the player forward in world coordinates
+    state.player.x++;
 
-        // Restart the simulation
-        if(state.camera_x >= 900) {
-            state.camera_x = 0;
-        }
+    // Move the camera to follow the player
+    state.camera_x = state.player.x - PLAYER_SCREEN_X;
 
-        // Temporary delay to control scrolling speed
-        for(volatile int i = 0; i < 25000; i++) {
-        }
-		
+    // Restart the simulation
+    if (state.camera_x >= 900) {
+        state.player.x = PLAYER_SCREEN_X;
+        state.camera_x = 0;
+    }
 
-
+    for (volatile int i = 0; i < 50000; i++) {
+    }
 }
 
     return 0;
