@@ -3,6 +3,7 @@
 #include "graphics.h"
 #include "game.h"
 #include "timer.h"
+#include "input.h"
 
 void handle_exception(void) {
     while (1) {}
@@ -14,17 +15,23 @@ void handle_interrupt(unsigned int cause) {
     }
 }
 
+// Reset player and camera positions
+static void reset_simulation(GameState *state) {
+    state->player.x = PLAYER_START_X;
+    state->player.y = PLAYER_START_Y;
+
+    state->camera_x = state->player.x - PLAYER_SCREEN_X;
+}
+
 int main(void) {
     GameState state;
 
-    // Player
-    state.player.x = PLAYER_START_X;
-    state.player.y = PLAYER_START_Y;
+    // Initialize player 
     state.player.width = PLAYER_WIDTH;
     state.player.height = PLAYER_HEIGHT;
     
 
-    // Spikes
+    // Initialize spikes
     state.spike_count = 5;
     
     state.spikes[0] = (Spike){180, 175, 25, 25, false};
@@ -33,25 +40,29 @@ int main(void) {
     state.spikes[3] = (Spike){550, 175, 25, 25, false};
     state.spikes[4] = (Spike){750, 175, 25, 25, false};
 
-    // Blocks
+    // Initialize blocks
     state.block_count = 3;
     
     state.blocks[0] = (Block){420, 170, 30, 30};
     state.blocks[1] = (Block){620, 150, 50, 50};
     state.blocks[2] = (Block){850, 170, 30, 30};
 
-    // Gamestate
-    state.camera_x = state.player.x - PLAYER_SCREEN_X;
-    state.status = GAME_RUNNING;
+    // Initialize player and camera positions
+    reset_simulation(&state);
+
+    // Start in menu
+    state.status = GAME_MENU;
 
     // Initialize VGA graphics
     graphics_init();
 
-    // Render initial frame
     graphics_render(&state);
     graphics_swap_buffers();
 
-    // Initialize hardware timer
+
+
+    // Initialize input and timer
+    input_init();
     timer_init();
 
     while (1) {
@@ -59,20 +70,57 @@ int main(void) {
     if (!timer_consume_tick()) {
         continue;
     }
- 
-    // Move the player forward in world coordinates
-    state.player.x++;
 
-    // Update camera position
-    state.camera_x = state.player.x - PLAYER_SCREEN_X;
+    // Update input states
+    input_update();
 
-    // Restart the simulation
-    if (state.camera_x >= 900) {
-        state.player.x = PLAYER_START_X;
-        state.camera_x = state.player.x - PLAYER_SCREEN_X;
+    // Return to menu
+    if (input_switch_changed(SWITCH_MENU)) {
+        reset_simulation(&state);
+        state.status = GAME_MENU;
     }
 
-       // Render updated game state
+    // Start game from menu
+    else if (input_switch_changed(SWITCH_START) && state.status == GAME_MENU) {
+
+        reset_simulation(&state);
+        state.status = GAME_RUNNING;
+    } 
+
+    // Restart current level
+    else if (input_switch_changed(SWITCH_RESTART) && state.status != GAME_MENU) {
+
+        reset_simulation(&state);
+        state.status = GAME_RUNNING;
+    }
+
+    // Toggle pause/resume
+
+    else if (input_switch_changed(SWITCH_PAUSE)) {
+        if (state.status == GAME_RUNNING) {
+            state.status = GAME_PAUSED;
+        }
+        else if (state.status == GAME_PAUSED) {
+            state.status = GAME_RUNNING;
+        }
+    }
+
+    // Only update gameplay when running
+    if (state.status == GAME_RUNNING) {
+      
+        // Temporary movement simulation
+        state.player.x++;
+
+        // Update camera position
+        state.camera_x = state.player.x - PLAYER_SCREEN_X;
+
+        // Restart scrolling simulation
+
+        if( state.camera_x >= 900) {
+            reset_simulation(&state);
+        }
+    }
+       // Render current game state
         graphics_render(&state);
         graphics_swap_buffers();
 }

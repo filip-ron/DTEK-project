@@ -75,3 +75,7 @@ dkms.conf
 # Local graphics test
 /test_graphics
 /test_graphics.exe
+
+# Local input test
+/test_input
+/test_input.exe
