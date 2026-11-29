@@ -266,7 +266,7 @@ void graphics_swap_buffers(void) {
 #endif
 }
 
-void graphics_render(const GameState *state) {
+static void graphics_render_gameplay(const GameState *state) {
     
     graphics_clear(COLOR_BACKGROUND); //initialize with black screen
 
@@ -347,3 +347,196 @@ void graphics_render(const GameState *state) {
         );
     }
 }
+
+// Draw rectangular UI panel with a colored border
+    static void graphics_draw_panel(
+        int x, int y, int width, int height,
+        uint8_t border_color, uint8_t fill_color
+    ) {
+        graphics_draw_rect(
+            x, y, width, height, border_color
+        );
+
+        graphics_draw_rect(
+            x + UI_BORDER_WIDTH,
+            y + UI_BORDER_WIDTH,
+            width - 2 * UI_BORDER_WIDTH,
+            height - 2 * UI_BORDER_WIDTH,
+            fill_color
+        );
+    }
+
+    // Render main menu
+    static void graphics_render_menu(void) {
+
+        graphics_clear(COLOR_BACKGROUND);
+
+        // Draw ground
+        graphics_draw_rect(
+            0, GROUND_Y,
+            VGA_WIDTH, GROUND_HEIGHT,
+            COLOR_GROUND
+        );
+
+        graphics_draw_rect(
+            0, GROUND_Y,
+            VGA_WIDTH, GROUND_LINE_HEIGHT, 
+            COLOR_GROUND_LINE
+        );
+
+        // Game title
+        graphics_draw_centered_text(
+            20, "GEOMETRY", COLOR_TEXT_CYAN, 4
+        );
+
+        graphics_draw_centered_text(
+            55, "DASH", COLOR_TEXT_YELLOW, 4
+        );
+
+        // Start button
+        graphics_draw_panel(
+            45, 91, 230, 30,
+            COLOR_TEXT_GREEN,
+            COLOR_UI_BUTTON
+        );
+
+        graphics_draw_centered_text(
+            99, "FLICK SW6 TO START",
+            COLOR_TEXT_WHITE, 2
+        );
+
+        graphics_draw_centered_text(
+            132, "BTN1 - JUMP", 
+            COLOR_TEXT_WHITE, 1
+        );
+
+        graphics_draw_centered_text(
+            145, "SW9 - PAUSE / RESUME",
+            COLOR_TEXT_WHITE, 1
+        );
+
+        graphics_draw_centered_text(
+            158, "SW8 - RESTART",
+            COLOR_TEXT_WHITE, 1
+        );
+
+        graphics_draw_centered_text(
+            171, "SW7 - MENU", 
+            COLOR_TEXT_WHITE, 1
+        );
+
+        // Decorative player
+        graphics_draw_rect(
+            25, GROUND_Y - PLAYER_HEIGHT,
+            PLAYER_WIDTH, PLAYER_HEIGHT,
+            COLOR_PLAYER_BORDER
+        );
+
+        graphics_draw_rect(
+            25 + PLAYER_BORDER_WIDTH,
+            GROUND_Y - PLAYER_HEIGHT + PLAYER_BORDER_WIDTH,
+            PLAYER_WIDTH - 2 * PLAYER_BORDER_WIDTH,
+            PLAYER_HEIGHT - 2 * PLAYER_BORDER_WIDTH,
+            COLOR_PLAYER
+        );
+
+        // Decorative spike
+        graphics_draw_triangle(
+            265, GROUND_Y - 25,
+            25, 25,
+            COLOR_SPIKE, false
+        );
+    }
+
+    // Reusable overlay
+    static void graphics_render_overlay(
+        const char *title,
+        const char *instruction,
+        uint8_t accent_color
+    ) {
+        graphics_draw_panel(
+            UI_PANEL_X,
+            UI_PANEL_Y,
+            UI_PANEL_WIDTH,
+            UI_PANEL_HEIGHT,
+            accent_color,
+            COLOR_UI_PANEL
+        );
+
+        graphics_draw_centered_text(
+            70, title,
+            accent_color, 3
+        );
+
+        graphics_draw_centered_text(
+            110, instruction, 
+            COLOR_TEXT_WHITE, 2
+        );
+
+        graphics_draw_centered_text(
+            140, "FLICK SW7 FOR MENU",
+            COLOR_TEXT_WHITE, 2
+        );
+    }
+
+    static void graphics_render_pause(void) {
+        graphics_render_overlay(
+            "PAUSED",
+            "FLICK SW9 TO RESUME",
+            COLOR_TEXT_YELLOW
+        );
+    }
+
+    static void graphics_render_game_over(void) {
+        graphics_render_overlay(
+            "GAME OVER",
+            "FLICK SW8 TO RESTART",
+            COLOR_TEXT_RED
+        );
+    }
+
+    static void graphics_render_victory(void) {
+        graphics_render_overlay(
+            "VICTORT",
+            "FLICK SW8 TO REPLAY",
+            COLOR_TEXT_GREEN
+        );
+    }
+
+    void graphics_render(const GameState *state) {
+
+        if ( state == 0) {
+            return;
+        }
+
+        switch (state->status) {
+            
+            case GAME_MENU:
+                graphics_render_menu();
+                break;
+            
+            case GAME_RUNNING:
+                graphics_render_gameplay(state);
+                break;
+
+            case GAME_PAUSED:
+                graphics_render_gameplay(state);
+                graphics_render_pause();
+                break;
+
+            case GAME_OVER:
+                graphics_render_gameplay(state);
+                graphics_render_game_over();
+                break;
+
+            case GAME_WON:
+                graphics_render_gameplay(state);
+                graphics_render_victory();
+                break;
+
+            default:
+                graphics_clear(COLOR_BACKGROUND);
+                break;
+
+        }
+    }

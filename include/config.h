@@ -17,7 +17,22 @@
 #define PLAYER_START_X PLAYER_SCREEN_X
 #define PLAYER_START_Y (GROUND_Y - PLAYER_HEIGHT)
 
+// UI colors
+#define COLOR_TEXT_WHITE 0xFF
+#define COLOR_TEXT_CYAN 0x1F
+#define COLOR_TEXT_YELLOW 0xFC
+#define COLOR_TEXT_RED 0xE0
+#define COLOR_TEXT_GREEN 0x1C
 
+#define COLOR_UI_PANEL 0x25
+#define COLOR_UI_BUTTON 0x08
+
+// UI dimensions
+#define UI_PANEL_X 20
+#define UI_PANEL_Y 55
+#define UI_PANEL_WIDTH 280
+#define UI_PANEL_HEIGHT 115
+#define UI_BORDER_WIDTH 2
 
 // Game object colors
 #define COLOR_BACKGROUND 0x01

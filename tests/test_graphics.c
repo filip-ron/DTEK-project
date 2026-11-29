@@ -608,7 +608,227 @@ for (int y = 0; y < VGA_HEIGHT; y++) {
 printf("Test 27 passed: Invalid text parameters\n");
 
 
-printf("\nAll 27 graphics tests passed!\n");
+// Test 28: Main menu rendering
+GameState menu_state = {0};
+menu_state.status = GAME_MENU;
+
+graphics_render(&menu_state);
+
+// Start button border and background
+assert(graphics_get_pixel(45, 91) == COLOR_TEXT_GREEN);
+assert(graphics_get_pixel(47, 93) == COLOR_UI_BUTTON);
+
+// Decorative player
+assert(graphics_get_pixel(25, GROUND_Y - PLAYER_HEIGHT)
+       == COLOR_PLAYER_BORDER);
+
+assert(graphics_get_pixel(
+    25 + PLAYER_BORDER_WIDTH,
+    GROUND_Y - PLAYER_HEIGHT + PLAYER_BORDER_WIDTH
+) == COLOR_PLAYER);
+
+// Ground
+assert(graphics_get_pixel(100, GROUND_Y)
+       == COLOR_GROUND_LINE);
+
+// Check title text
+int menu_title_pixels = 0;
+
+for (int y = 20; y < 48; y++) {
+    for (int x = 0; x < VGA_WIDTH; x++) {
+        if (graphics_get_pixel(x, y) == COLOR_TEXT_CYAN) {
+            menu_title_pixels++;
+        }
+    }
+}
+
+assert(menu_title_pixels > 0);
+
+printf("Test 28 passed: Main menu rendering\n");
+
+
+// Test 29: Running state rendering
+GameState running_state = {0};
+running_state.status = GAME_RUNNING;
+
+running_state.player.x = PLAYER_SCREEN_X;
+running_state.player.y = PLAYER_START_Y;
+running_state.player.width = PLAYER_WIDTH;
+running_state.player.height = PLAYER_HEIGHT;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(PLAYER_SCREEN_X, PLAYER_START_Y)
+       == COLOR_PLAYER_BORDER);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_BACKGROUND);
+
+assert(graphics_get_pixel(45, 91)
+       == COLOR_BACKGROUND);
+
+printf("Test 29 passed: Running state rendering\n");
+
+
+// Test 30: Pause screen rendering
+running_state.status = GAME_PAUSED;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_TEXT_YELLOW);
+
+assert(graphics_get_pixel(
+    UI_PANEL_X + UI_BORDER_WIDTH,
+    UI_PANEL_Y + UI_BORDER_WIDTH
+) == COLOR_UI_PANEL);
+
+// Gameplay remains visible
+assert(graphics_get_pixel(PLAYER_SCREEN_X, PLAYER_START_Y)
+       == COLOR_PLAYER_BORDER);
+
+int pause_title_pixels = 0;
+
+for (int y = 70; y < 91; y++) {
+    for (int x = 30; x < 290; x++) {
+        if (graphics_get_pixel(x, y) == COLOR_TEXT_YELLOW) {
+            pause_title_pixels++;
+        }
+    }
+}
+
+assert(pause_title_pixels > 0);
+
+printf("Test 30 passed: Pause screen rendering\n");
+
+
+// Test 31: Game over screen rendering
+running_state.status = GAME_OVER;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_TEXT_RED);
+
+assert(graphics_get_pixel(
+    UI_PANEL_X + UI_BORDER_WIDTH,
+    UI_PANEL_Y + UI_BORDER_WIDTH
+) == COLOR_UI_PANEL);
+
+int game_over_title_pixels = 0;
+
+for (int y = 70; y < 91; y++) {
+    for (int x = 30; x < 290; x++) {
+        if (graphics_get_pixel(x, y) == COLOR_TEXT_RED) {
+            game_over_title_pixels++;
+        }
+    }
+}
+
+assert(game_over_title_pixels > 0);
+
+printf("Test 31 passed: Game over screen rendering\n");
+
+
+// Test 32: Victory screen rendering
+running_state.status = GAME_WON;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_TEXT_GREEN);
+
+assert(graphics_get_pixel(
+    UI_PANEL_X + UI_BORDER_WIDTH,
+    UI_PANEL_Y + UI_BORDER_WIDTH
+) == COLOR_UI_PANEL);
+
+int victory_title_pixels = 0;
+
+for (int y = 70; y < 91; y++) {
+    for (int x = 30; x < 290; x++) {
+        if (graphics_get_pixel(x, y) == COLOR_TEXT_GREEN) {
+            victory_title_pixels++;
+        }
+    }
+}
+
+assert(victory_title_pixels > 0);
+
+printf("Test 32 passed: Victory screen rendering\n");
+
+
+// Test 33: Overlay disappears when resuming
+running_state.status = GAME_PAUSED;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_TEXT_YELLOW);
+
+running_state.status = GAME_RUNNING;
+
+graphics_render(&running_state);
+
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
+       == COLOR_BACKGROUND);
+
+assert(graphics_get_pixel(
+    UI_PANEL_X + UI_BORDER_WIDTH,
+    UI_PANEL_Y + UI_BORDER_WIDTH
+) == COLOR_BACKGROUND);
+
+assert(graphics_get_pixel(PLAYER_SCREEN_X, PLAYER_START_Y)
+       == COLOR_PLAYER_BORDER);
+
+printf("Test 33 passed: Overlay removal\n");
+
+
+// Test 34: Rendering does not modify game state
+running_state.status = GAME_PAUSED;
+running_state.player.x = 150;
+running_state.camera_x = 100;
+
+graphics_render(&running_state);
+
+assert(running_state.status == GAME_PAUSED);
+assert(running_state.player.x == 150);
+assert(running_state.camera_x == 100);
+assert(running_state.player.y == PLAYER_START_Y);
+
+printf("Test 34 passed: Game state preservation\n");
+
+
+// Test 35: Invalid game status
+GameState invalid_state = {0};
+invalid_state.status = (GameStatus)99;
+
+graphics_render(&invalid_state);
+
+for (int y = 0; y < VGA_HEIGHT; y++) {
+    for (int x = 0; x < VGA_WIDTH; x++) {
+        assert(graphics_get_pixel(x, y) == COLOR_BACKGROUND);
+    }
+}
+
+printf("Test 35 passed: Invalid game status\n");
+
+
+// Test 36: Null game state
+graphics_clear(0xFF);
+
+graphics_render(0);
+
+for (int y = 0; y < VGA_HEIGHT; y++) {
+    for (int x = 0; x < VGA_WIDTH; x++) {
+        assert(graphics_get_pixel(x, y) == 0xFF);
+    }
+}
+
+printf("Test 36 passed: Null game state\n");
+
+
+printf("\nAll 36 graphics tests passed!\n");
 
 return 0;
 
