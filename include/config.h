@@ -17,6 +17,12 @@
 #define PLAYER_START_X PLAYER_SCREEN_X
 #define PLAYER_START_Y (GROUND_Y - PLAYER_HEIGHT)
 
+// Player physics
+#define SCROLL_SPEED 4
+#define JUMP_VELOCITY (-13)
+#define GRAVITY 1
+#define MAX_FALL_SPEED 10
+
 // UI colors
 #define COLOR_TEXT_WHITE 0xFF
 #define COLOR_TEXT_CYAN 0x1F

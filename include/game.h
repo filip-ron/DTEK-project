@@ -7,8 +7,10 @@
 typedef struct {
     int x;
     int y;
-    int height;
     int width;
+    int height;
+    int velocity_y;
+    bool grounded;
 } Player;
 
 

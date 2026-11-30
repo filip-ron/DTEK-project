@@ -1,17 +1,25 @@
 #include "player.h"
 #include "config.h"
 
-void player_init(Player *player) {
-    player->x = PLAYER_X;
-    player->y = GROUND_Y - PLAYER_HEIGHT;
+void player_init(Player *player, int x, int y) {
+    player->x = x;
+    player->y = y;
+
     player->width = PLAYER_WIDTH;
     player->height = PLAYER_HEIGHT;
+
     player->velocity_y = 0;
-    player->grounded = true;
+
+    player->grounded = 
+    (player->y + player->height == GROUND_Y);
 }
 
 void player_update(Player *player, bool jump) {
 
+
+    //Automatic horizontal movement
+    player->x += SCROLL_SPEED;
+        
     // Jump if the player is standing on a surface
     if (jump && player->grounded) {
         player->velocity_y = JUMP_VELOCITY;

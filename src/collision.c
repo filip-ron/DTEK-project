@@ -12,13 +12,11 @@ static bool overlap(
            ay + ah > by;
 }
 
+// Check collision between player and triangle
 static bool collision_triangle(
     const Player *player,
-    const Spike *spike,
-    int camera_x
+    const Spike *spike
 ) {
-    int screen_x = spike->x - camera_x;
-
     if (spike->width <= 0 || spike->height <= 0) {
         return false;
     }
@@ -27,7 +25,7 @@ static bool collision_triangle(
     if (!overlap(
         player->x, player->y,
         player->width, player->height,
-        screen_x, spike->y,
+        spike->x, spike->y,
         spike->width, spike->height
     )) {
         return false;
@@ -59,7 +57,7 @@ static bool collision_triangle(
 
         int offset_x = (spike->width - row_width) / 2;
 
-        int row_x = screen_x + offset_x;
+        int row_x = spike->x + offset_x;
 
         // Check horizontal overlap
         if (player->x < row_x + row_width &&
@@ -89,31 +87,42 @@ static void collision_blocks(
 
     for (int i = 0; i < state->block_count; i++) {
 
-        Block *block = &state->blocks[i];
+        const Block *block = &state->blocks[i];
 
-        int screen_x = block->x - state->camera_x;
-
-        if (!overlap(
-            player->x, player->y,
-            player->width, player->height,
-            screen_x, block->y,
-            block->width, block->height
-        )) {
+         if (block->width <= 0 || block->height <= 0) {
             continue;
         }
 
+        // Check horizontal overlap
+        bool horizontal_overlap =
+            player->x < block->x + block->width &&
+            player->x + player->width > block->x;
+
+        if(!horizontal_overlap) {
+            continue;
+        }
+
+
         // Landing on top of a block
         if (player->velocity_y >= 0 &&
-            previous_y + player->height <= block->y) {
+            previous_y + player->height <= block->y &&
+            player->y + player->height >= block->y) {
 
             player->y = block->y - player->height;
             player->velocity_y = 0;
             player->grounded = true;
 
-        } else {
+            continue;
+        } 
 
-            // Hit the side or bottom of a block
-            state->dead = true;
+        // Check side and underside collisions
+        if (overlap(
+            player->x, player->y,
+            player->width, player->height,
+            block->x, block->y,
+            block->width, block->height
+        )) {
+            state->status = GAME_OVER;
             return;
         }
     }
@@ -126,10 +135,9 @@ static void collision_spikes(GameState *state) {
 
         if (collision_triangle(
             &state->player,
-            &state->spikes[i],
-            state->camera_x
+            &state->spikes[i]
         )) {
-            state->dead = true;
+            state->status = GAME_OVER;
             return;
         }
     }
@@ -140,7 +148,12 @@ void collision_update(
 ) {
     state->player.grounded = false;
 
-    collision_ground(&state->player);
     collision_blocks(state, previous_y);
+
+    if (state->status == GAME_OVER) {
+        return;
+    }
+
+    collision_ground(&state->player);
     collision_spikes(state);
 }

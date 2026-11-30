@@ -2,6 +2,25 @@
 #include <stdio.h>
 #include "level.h"
 
+static void test_physics_reset(void) {
+
+    GameState state = {0};
+
+    const Level *level = level_get(0);
+
+    assert(level_load(&state, level));
+
+    state.player.velocity_y = -8;
+    state.player.grounded = false;
+
+    level_reset_player(&state, level);
+
+    assert(state.player.velocity_y == 0);
+    assert(state.player.grounded);
+    assert(state.player.x == level->start_x);
+    assert(state.player.y == level->start_y);
+}
+
 int main(void) {
 
     GameState state = {0};
@@ -244,8 +263,10 @@ int main(void) {
 
     printf("Test 20 passed: Empty level\n");
 
+    test_physics_reset();
 
-    printf("\nAll 20 level tests passed!\n");
+
+    printf("\nAll 21 level tests passed!\n");
 
     return 0;
 }

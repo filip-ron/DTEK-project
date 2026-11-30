@@ -1,5 +1,6 @@
 #include "level.h"
 #include "../levels/level_01.h"
+#include "player.h"
 
 // Retrieve a level by its index
 const Level *level_get(int index) {
@@ -18,13 +19,14 @@ void level_reset_player(GameState *state, const Level *level) {
         return;
     }
 
-    state->player.x = level->start_x;
-    state->player.y = level->start_y;
+   player_init(
+    &state->player,
+    level->start_x,
+    level->start_y
+   );
 
-    state->player.width = PLAYER_WIDTH;
-    state->player.height = PLAYER_HEIGHT;
-
-    state->camera_x = state->player.x - PLAYER_SCREEN_X;
+   state->camera_x =
+    state->player.x - PLAYER_SCREEN_X;
 }
 
 // Load level data into GameState

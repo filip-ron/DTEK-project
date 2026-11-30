@@ -83,3 +83,20 @@ dkms.conf
 # Local level test
 /test_level
 /test_level.exe
+
+# Local player test
+/test_player
+/test_player.exe
+
+# Local collision test
+/test_collision
+/test_collision.exe
+
+# Local game test
+/test_game
+/test_game.exe
+
+# Local playability test
+/test_playability
+/test_playability.exe
+
