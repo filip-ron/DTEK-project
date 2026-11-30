@@ -369,6 +369,34 @@ void graphics_swap_buffers(void) {
 #endif
 }
 
+static void graphics_draw_block(int x, int y, int width, int height) {
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    int border = BLOCK_BORDER_WIDTH;
+    int inset = border + BLOCK_INNER_BORDER_WIDTH;
+
+    // Outer border
+    graphics_draw_rect(x, y, width, height, COLOR_BLOCK_BORDER);
+
+    // Inner border
+    graphics_draw_rect(x + border, y + border, width - 2 * border, height - 2 * border, COLOR_BLOCK_INNER_BORDER);
+
+    // Block interior
+    graphics_draw_rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset, COLOR_BLOCK);
+
+    // Draw diagonal decorative pattern
+    for (int dy = inset + 1; dy < height - inset - 1; dy++) {
+
+        for (int dx = inset + 1; dx < width - inset - 1; dx++) {
+            if ((dx + dy) % BLOCK_DETAIL_SPACING == 0) {
+                graphics_draw_pixel(x + dx, y + dy, COLOR_BLOCK_DETAIL);
+            }
+        }
+    }
+}
+
 static void graphics_render_gameplay(const GameState *state) {
     
     graphics_clear(COLOR_BACKGROUND); //initialize with black screen
@@ -441,12 +469,11 @@ static void graphics_render_gameplay(const GameState *state) {
             continue;
         }
 
-        graphics_draw_rect(
+        graphics_draw_block(
             screen_x,
             state->blocks[i].y,
             state->blocks[i].width,
-            state->blocks[i].height,
-            COLOR_BLOCK
+            state->blocks[i].height
         );
     }
 }

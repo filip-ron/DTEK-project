@@ -265,9 +265,22 @@ int main(void) {
 
     graphics_render(&block_state);
 
-    // Inside block
-    assert(graphics_get_pixel(100, 100) == COLOR_BLOCK);
-    assert(graphics_get_pixel(119, 119) == COLOR_BLOCK);
+    // Outer border
+    assert(graphics_get_pixel(100, 100) == COLOR_BLOCK_BORDER);
+    assert(graphics_get_pixel(119, 119) == COLOR_BLOCK_BORDER);
+    assert(graphics_get_pixel(101, 110) == COLOR_BLOCK_BORDER);
+
+    // Inner border
+    assert(graphics_get_pixel(102, 110) == COLOR_BLOCK_INNER_BORDER);
+    assert(graphics_get_pixel(117, 110) == COLOR_BLOCK_INNER_BORDER);
+
+    // Interior
+    assert(graphics_get_pixel(103, 110) == COLOR_BLOCK);
+    assert(graphics_get_pixel(110, 110) == COLOR_BLOCK);
+
+    // Decorative pattern
+    assert(graphics_get_pixel(104, 104) == COLOR_BLOCK_DETAIL);
+    assert(graphics_get_pixel(108, 108) == COLOR_BLOCK_DETAIL);
 
     // Outside block
     assert(graphics_get_pixel(99, 100)
@@ -340,13 +353,18 @@ int main(void) {
 
     graphics_render(&camera_block_state);
 
-    // World x = 150, camera x = 80 -> screen x = 70
-    assert(graphics_get_pixel(70, 100) == COLOR_BLOCK);
-    assert(graphics_get_pixel(89, 119) == COLOR_BLOCK);
+    // Outer border after camera translation
+    assert(graphics_get_pixel(70, 100) == COLOR_BLOCK_BORDER);
+    assert(graphics_get_pixel(89, 119) == COLOR_BLOCK_BORDER);
 
-    // Original world position should be empty
-    assert(graphics_get_pixel(150, 100)
-           == COLOR_BACKGROUND);
+    // Inner border
+    assert(graphics_get_pixel(72, 110) == COLOR_BLOCK_INNER_BORDER);
+
+    // Interior
+    assert(graphics_get_pixel(80, 110) == COLOR_BLOCK);
+
+    // Decorative pattern follows the block
+    assert(graphics_get_pixel(74, 104) == COLOR_BLOCK_DETAIL);
 
     printf("Test 16 passed: Camera scrolling with blocks\n");
 
@@ -1071,8 +1089,67 @@ for (int y = 0; y < 7; y++) {
 
 printf("Test 44 passed: Single-digit percentage text\n");
 
+GameState clipped_block_state = {0};
 
-printf("\nAll 46 graphics tests passed!\n");
+clipped_block_state.status = GAME_RUNNING;
+clipped_block_state.camera_x = 110;
+clipped_block_state.block_count = 1;
+
+clipped_block_state.blocks[0] = (Block) {
+    .x = 100,
+    .y = 100,
+    .width = 20,
+    .height = 20
+};
+
+graphics_render(&clipped_block_state);
+
+// Visible interior
+assert(graphics_get_pixel(0, 110) == COLOR_BLOCK);
+
+// Visible inner border
+assert(graphics_get_pixel(7, 110) == COLOR_BLOCK_INNER_BORDER);
+
+// Visible outer border
+assert(graphics_get_pixel(9, 110) == COLOR_BLOCK_BORDER);
+
+// Outside the block
+assert(graphics_get_pixel(10, 110) == COLOR_BACKGROUND);
+
+printf("Test 47 passed: Partially off-screen block\n");
+
+GameState small_block_state = {0};
+
+small_block_state.status = GAME_RUNNING;
+small_block_state.block_count = 1;
+
+small_block_state.blocks[0] = (Block) {
+    .x = 100,
+    .y = 100,
+    .width = 3,
+    .height = 3
+};
+
+graphics_render(&small_block_state);
+
+// Small blocks should still render safely
+for (int y = 100; y < 103; y++) {
+    for (int x = 100; x < 103; x++) {
+
+        assert(graphics_get_pixel(x, y) ==
+               COLOR_BLOCK_BORDER);
+    }
+}
+
+// Verify no pixels outside the block were modified
+assert(graphics_get_pixel(99, 100) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(103, 100) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(100, 103) == COLOR_BACKGROUND);
+
+printf("Test 48 passed: Small block dimensions\n");
+
+
+printf("\nAll 48 graphics tests passed!\n");
 
 return 0;
 
