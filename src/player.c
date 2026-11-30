@@ -19,7 +19,7 @@ void player_update(Player *player, bool jump) {
 
     //Automatic horizontal movement
     player->x += SCROLL_SPEED;
-        
+
     // Jump if the player is standing on a surface
     if (jump && player->grounded) {
         player->velocity_y = JUMP_VELOCITY;

@@ -71,8 +71,8 @@
 
 
 // Level
-#define MAX_SPIKES 20
-#define MAX_BLOCKS 40
+#define MAX_SPIKES 100
+#define MAX_BLOCKS 80
 
 // Game timing
 #define GAME_TICK_HZ 60

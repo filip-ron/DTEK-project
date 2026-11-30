@@ -1,6 +1,7 @@
 #include "graphics.h"
 #include "config.h"
 #include "font.h"
+#include "level.h"
 
 
 #define FRAME_A_ADDRESS 0x08000000
@@ -31,6 +32,7 @@ void graphics_draw_pixel(int x, int y, uint8_t color) {
 
     draw_buffer[y * VGA_WIDTH + x] = color;
 }
+
 
 #ifdef GRAPHICS_TEST
 uint8_t graphics_get_pixel(int x, int y) {
@@ -119,6 +121,33 @@ void graphics_draw_triangle(int x, int y, int width, int height, uint8_t color, 
 
        graphics_draw_horizontal_line(x + offsetX, y + dy, rowWidth, color);
     }
+}
+
+static void  graphics_draw_level_selection(const GameState *state) {
+    int index = state->selected_level_index;
+
+    if (index < 0 || index >= level_get_count()) {
+        graphics_draw_centered_text(
+            65,
+            "UNAVAILABLE LEVEL",
+            COLOR_TEXT_RED,
+            1
+        );
+
+        return;
+    }
+
+    char text[] = "LEVEL 1";
+
+    text[6] = '1' + index;
+
+    graphics_draw_centered_text(
+        65,
+        text,
+        COLOR_TEXT_YELLOW,
+        2
+    );
+
 }
 
 static const uint8_t *graphics_get_glyph(char character) {
@@ -441,7 +470,7 @@ static void graphics_render_gameplay(const GameState *state) {
     }
 
     // Render main menu
-    static void graphics_render_menu(void) {
+    static void graphics_render_menu(const GameState *state) {
 
         graphics_clear(COLOR_BACKGROUND);
 
@@ -460,11 +489,19 @@ static void graphics_render_gameplay(const GameState *state) {
 
         // Game title
         graphics_draw_centered_text(
-            20, "GEOMETRY", COLOR_TEXT_CYAN, 4
+            8, "GEOMETRY", COLOR_TEXT_CYAN, 3
         );
 
         graphics_draw_centered_text(
-            55, "DASH", COLOR_TEXT_YELLOW, 4
+            32, "DASH", COLOR_TEXT_YELLOW, 3
+        );
+
+        // Level selection
+        graphics_draw_level_selection(state);
+
+        graphics_draw_centered_text(
+            81, "SW0 / SW1 - SELECT LEVEL",
+            COLOR_TEXT_CYAN, 1
         );
 
         // Start button
@@ -586,7 +623,7 @@ static void graphics_render_gameplay(const GameState *state) {
         switch (state->status) {
             
             case GAME_MENU:
-                graphics_render_menu();
+                graphics_render_menu(state);
                 break;
             
             case GAME_RUNNING:

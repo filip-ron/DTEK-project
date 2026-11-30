@@ -99,3 +99,17 @@ bool input_switch_on(uint32_t mask) {
 bool input_switch_changed(uint32_t mask) {
     return ((current_switches ^ previous_switches) & mask) != 0; 
 }
+
+int input_get_level_index(void) {
+    int index = 0;
+
+    if (input_switch_on(SWITCH_LEVEL_BIT0)) {
+        index += 1;
+    }
+
+    if (input_switch_on(SWITCH_LEVEL_BIT1)) {
+        index +=2;
+    }
+
+    return index;
+}

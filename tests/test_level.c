@@ -36,7 +36,7 @@ int main(void) {
 
     // Test 2: Invalid level index
     assert(level_get(-1) == 0);
-    assert(level_get(1) == 0);
+    assert(level_get(level_get_count()) == 0);
 
     printf("Test 2 passed: Invalid level index\n");
 
@@ -265,8 +265,47 @@ int main(void) {
 
     test_physics_reset();
 
+    // Test 22: Level registration
+    assert(level_get_count() == 3);
 
-    printf("\nAll 21 level tests passed!\n");
+    for (int i = 0; i < level_get_count(); i++) {
 
-    return 0;
+        const Level *registered_level = level_get(i);
+
+        assert(registered_level != 0);
+        assert(level_load(&state, registered_level));
+
+        assert(state.spike_count ==
+           registered_level->spike_count);
+
+        assert(state.block_count ==
+           registered_level->block_count);
+
+        assert(state.player.x ==
+           registered_level->start_x);
+
+        assert(state.player.y ==
+           registered_level->start_y);
+
+        assert(level_get_progress(
+         &state, registered_level
+            ) == 0);
+    }
+
+printf("Test 22 passed: Level registration\n");
+
+
+    // Test 23: Increasing level lengths
+    assert(level_get(1)->finish_x >
+        level_get(0)->finish_x);
+
+    assert(level_get(2)->finish_x >
+        level_get(1)->finish_x);
+
+    printf("Test 23 passed: Increasing level lengths\n");
+
+
+        printf("\nAll 23 level tests passed!\n");
+
+        return 0;
 }

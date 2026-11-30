@@ -18,7 +18,7 @@ void handle_interrupt(unsigned int cause) {
 }
 
 // Render and display the current game state
-static void render_frame(const GameState *state, const Level *level) {
+static void render_frame(const GameState *state) {
     
     graphics_render(state);
 
@@ -27,6 +27,8 @@ static void render_frame(const GameState *state, const Level *level) {
         state->status == GAME_OVER || 
         state->status == GAME_WON) {
 
+        const Level *level = level_get(state->active_level_index);
+        
         int progress = level_get_progress(state, level);
 
         graphics_draw_progress(progress);
@@ -39,21 +41,16 @@ int main(void) {
     
     GameState state;
 
-    const Level *current_level = level_get(0);
-
-    // Load the initial level
-    if (!level_load(&state, current_level)) {
-        while(1) {}
-    }
-    
-    state.status = GAME_MENU;
-
     // Initialize hardware
     graphics_init();
     input_init();
 
+    if (!game_init(&state)) {
+        while(1){}
+    }
+
     // Display initial menu
-    render_frame(&state, current_level);
+    render_frame(&state);
 
     // Start game timer
     timer_init();
@@ -69,13 +66,13 @@ int main(void) {
         input_update();
 
         // Handle menu, restart and pause
-        game_update_controls(&state, current_level);
+        game_update_controls(&state);
 
         // Update gameplay
-        game_update(&state, current_level, input_jump_held());
+        game_update(&state, input_jump_held());
 
         // Render updated state
-        render_frame(&state, current_level);
+        render_frame(&state);
     }
 
     return 0;

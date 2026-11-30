@@ -24,13 +24,16 @@ static PhysicsState next[MAX_STATES];
 
 static bool seen[Y_COUNT][V_COUNT][2];
 
-int main(void) {
+static int test_level_playability(int index) {
 
     GameState state = {0};
 
-    const Level *level = level_get(0);
+    const Level *level = level_get(index);
 
+    assert(level != 0);
     assert(level_load(&state, level));
+
+    state.active_level_index = index;
 
     current[0] = (PhysicsState){
         .y = state.player.y,
@@ -64,12 +67,13 @@ int main(void) {
                 state.player.grounded =
                     current[i].grounded;
 
-                game_update(&state, level, jump != 0);
+                game_update(&state, jump != 0);
 
                 if (state.status == GAME_WON) {
 
                     printf(
-                        "Level is beatable in %d ticks!\n",
+                        "Level %d is beatable in %d ticks!\n",
+                        index + 1,
                         tick + 1
                     );
 
@@ -107,7 +111,8 @@ int main(void) {
         if (next_count == 0) {
 
             printf(
-                "No surviving paths at world x = %d\n",
+                "Level %d: No surviving paths at world x = %d\n",
+                index + 1,
                 world_x + SCROLL_SPEED
             );
 
@@ -124,7 +129,31 @@ int main(void) {
         world_x += SCROLL_SPEED;
     }
 
-    printf("No winning path found.\n");
+    printf(
+        "Level %d: No winning path found.\n",
+        index + 1
+    );
 
     return 1;
+}
+
+int main(void) {
+
+    int count = level_get_count();
+
+    assert(count > 0);
+
+    for (int i = 0; i < count; i++) {
+
+        if (test_level_playability(i) != 0) {
+
+            printf("Level %d failed!\n", i + 1);
+
+            return 1;
+        }
+    }
+
+    printf("All %d levels are beatable!\n", count);
+
+    return 0;
 }

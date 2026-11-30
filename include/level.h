@@ -23,6 +23,8 @@ void level_reset_player(GameState *state, const Level *level);
 
 int level_get_progress(const GameState *state, const Level *level);
 
+int level_get_count(void);
+
 
 
 

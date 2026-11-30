@@ -1,16 +1,29 @@
 #include "level.h"
-#include "../levels/level_01.h"
 #include "player.h"
+
+#include "../levels/level_01.h"
+#include "../levels/level_02.h"
+#include "../levels/level_03.h"
+
+
+// Register level
+static const Level *levels[] = {
+    &level_01,
+    &level_02,
+    &level_03
+};
 
 // Retrieve a level by its index
 const Level *level_get(int index) {
-    switch (index) {
-        case 0:
-            return &level_01;
-        
-        default:
-            return 0;
+    if (index < 0 || index >= level_get_count()) {
+        return 0;
     }
+    return levels[index];
+}
+
+// Number of available levels
+int level_get_count(void) {
+    return sizeof(levels) / sizeof(levels[0]);
 }
 
 // Reset player and camera

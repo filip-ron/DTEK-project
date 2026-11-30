@@ -44,7 +44,8 @@ GAME_TEST_SOURCES = src/game.c src/player.c \
 
 test:
 	$(HOST_CC) $(TEST_CFLAGS) -DGRAPHICS_TEST \
-		tests/test_graphics.c src/graphics.c -o test_graphics
+		tests/test_graphics.c src/graphics.c \
+		src/level.c src/player.c -o test_graphics
 	./test_graphics
 
 	$(HOST_CC) $(TEST_CFLAGS) -DINPUT_TEST \

@@ -5,6 +5,7 @@
 
 #include "graphics.h"
 #include "config.h"
+#include "level.h"
 
 int main(void) {
     graphics_init();
@@ -646,6 +647,56 @@ assert(menu_title_pixels > 0);
 
 printf("Test 28 passed: Main menu rendering\n");
 
+// Level selection rendering
+GameState selection_state = {0};
+
+selection_state.status = GAME_MENU;
+
+// Check all available levels
+for (int index = 0; index < level_get_count(); index++) {
+
+    selection_state.selected_level_index = index;
+
+    graphics_render(&selection_state);
+
+    int yellow_pixels = 0;
+
+    for (int y = 65; y < 79; y++) {
+        for (int x = 0; x < VGA_WIDTH; x++) {
+
+            if (graphics_get_pixel(x, y) ==
+                COLOR_TEXT_YELLOW) {
+
+                yellow_pixels++;
+            }
+        }
+    }
+
+    assert(yellow_pixels > 0);
+}
+
+// Check unavailable level
+selection_state.selected_level_index = 3;
+
+graphics_render(&selection_state);
+
+int unavailable_pixels = 0;
+
+for (int y = 65; y < 72; y++) {
+    for (int x = 0; x < VGA_WIDTH; x++) {
+
+        if (graphics_get_pixel(x, y) ==
+            COLOR_TEXT_RED) {
+
+            unavailable_pixels++;
+        }
+    }
+}
+
+assert(unavailable_pixels > 0);
+
+printf("Level selection rendering tests passed\n");
+
 
 // Test 29: Running state rendering
 GameState running_state = {0};
@@ -1021,7 +1072,7 @@ for (int y = 0; y < 7; y++) {
 printf("Test 44 passed: Single-digit percentage text\n");
 
 
-printf("\nAll 44 graphics tests passed!\n");
+printf("\nAll 46 graphics tests passed!\n");
 
 return 0;
 

@@ -183,7 +183,50 @@ int main(void) {
     printf("Test 15 passed: Button initialization\n");
 
 
-    printf("\nAll 15 input tests passed!\n");
+// Test 16: Binary level selection
+input_set_switches(0);
+input_init();
+
+assert(input_get_level_index() == 0);
+
+input_set_switches(SWITCH_LEVEL_BIT0);
+input_update();
+
+assert(input_get_level_index() == 1);
+
+input_set_switches(SWITCH_LEVEL_BIT1);
+input_update();
+
+assert(input_get_level_index() == 2);
+
+input_set_switches(
+    SWITCH_LEVEL_BIT0 | SWITCH_LEVEL_BIT1
+);
+input_update();
+
+assert(input_get_level_index() == 3);
+
+printf("Test 16 passed: Binary level selection\n");
+
+
+// Test 17: Independent level selection
+input_set_switches(
+    SWITCH_LEVEL_BIT0 |
+    SWITCH_START |
+    SWITCH_PAUSE |
+    SWITCH_RESTART |
+    SWITCH_MENU
+);
+
+input_update();
+
+assert(input_get_level_index() == 1);
+
+printf("Test 17 passed: Independent level selection\n");
+
+printf("\nAll 17 test passed!\n");
+
+    
 
     return 0;
 }

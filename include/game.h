@@ -39,12 +39,18 @@ typedef enum {
 
 typedef struct {
     Player player;
+    
     Spike spikes[MAX_SPIKES];
     int spike_count;
+
     Block blocks[MAX_BLOCKS];
     int block_count;
+
     int camera_x;
     GameStatus status;
+
+    int selected_level_index;
+    int active_level_index;
 } GameState;
 
 

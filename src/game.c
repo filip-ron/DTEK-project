@@ -3,26 +3,62 @@
 #include "collision.h"
 #include "input.h"
 
+// Initialize game
+bool game_init(GameState *state) {
+    const Level *level = level_get(0);
+
+    if(!level_load(state, level)) {
+        return false;
+    }
+
+    state->selected_level_index = input_get_level_index();
+    state->active_level_index = 0;
+    state->status = GAME_MENU;
+
+    return true;
+}
+
+
 // Handle menu, restart and pause controls
-void game_update_controls(GameState *state, const Level *level) {
+void game_update_controls(GameState *state) {
 
     // Return to menu
     if (input_switch_changed(SWITCH_MENU)) {
 
+        const Level *level = level_get(state->active_level_index);
+
         if (level_load(state, level)) {
             state->status = GAME_MENU;
         }
+
+        state->selected_level_index = input_get_level_index();
+
+        return;
     }
 
-    // Start game
-   else if (input_switch_changed(SWITCH_START) && state->status == GAME_MENU) {
-        if (level_load(state, level)) {
-            state->status = GAME_RUNNING;
+    // Menu Controls
+    if (state->status == GAME_MENU) {
+
+        state->selected_level_index = input_get_level_index();
+
+        if (input_switch_changed(SWITCH_START)) {
+            const Level *level = level_get(state->selected_level_index);
+
+            if (level_load(state, level)) {
+                state->active_level_index = state-> selected_level_index;
+
+                state->status = GAME_RUNNING;
+            }
         }
+        return;
     }
 
-    // Restart game
-    else if (input_switch_changed(SWITCH_RESTART) && state->status != GAME_MENU) {
+
+    // Restart level
+    if (input_switch_changed(SWITCH_RESTART) && state->status != GAME_MENU) {
+       
+        const Level *level = level_get(state->active_level_index);
+
         if (level_load(state, level)) {
             state->status = GAME_RUNNING;
         }
@@ -30,6 +66,7 @@ void game_update_controls(GameState *state, const Level *level) {
 
     // Pause or resume
     else if (input_switch_changed(SWITCH_PAUSE)) {
+        
         if (state->status == GAME_RUNNING) {
             state->status = GAME_PAUSED;
         }
@@ -42,10 +79,17 @@ void game_update_controls(GameState *state, const Level *level) {
 }
 
 // Update gameplay
-    void game_update(GameState *state, const Level *level, bool jump) {
+    void game_update(GameState *state, bool jump) {
 
         // Only update when game is running
         if (state->status != GAME_RUNNING) {
+            return;
+        }
+
+        const Level *level = level_get(state->active_level_index);
+
+        if (level == 0) {
+            state->status = GAME_MENU;
             return;
         }
 
