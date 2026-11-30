@@ -15,8 +15,8 @@ typedef struct {
 typedef struct {
     int x;
     int y;
-    int height;
     int width;
+    int height;
     bool upside_down;
 } Spike;
 

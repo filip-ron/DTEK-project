@@ -79,3 +79,7 @@ dkms.conf
 # Local input test
 /test_input
 /test_input.exe
+
+# Local level test
+/test_level
+/test_level.exe
