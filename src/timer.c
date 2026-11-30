@@ -77,7 +77,7 @@ bool timer_consume_tick(void) {
 
     // Temporarly disable global interrupts and save mstatus
     asm volatile(
-        "csrrci %0, mstatus, %1" 
+        "csrrc %0, mstatus, %1" 
         : "=r"(previous_status) 
         : "r"(MSTATUS_MIE_MASK)
         : "memory"
@@ -93,7 +93,7 @@ bool timer_consume_tick(void) {
     // Restore previous interrupt-enable state
     if (previous_status & MSTATUS_MIE_MASK) {
         asm volatile(
-            "csrs mstatus, &0"
+            "csrs mstatus, %0"
             :
             : "r"(MSTATUS_MIE_MASK)
             : "memory"
