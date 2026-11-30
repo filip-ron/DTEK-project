@@ -62,6 +62,10 @@ int main(void) {
             continue;
         }
 
+        // Save the previous visual state
+        GameStatus previous_status = state.status;
+        int previous_selection = state.selected_level_index;
+
         // Read input
         input_update();
 
@@ -71,9 +75,13 @@ int main(void) {
         // Update gameplay
         game_update(&state, input_jump_held());
 
-        // Render updated state
-        render_frame(&state);
-    }
+        // Render only when necessary
+        if (state.status == GAME_RUNNING ||
+            state.status != previous_status ||
+            state.selected_level_index != previous_selection) {
+                render_frame(&state);
+            }
+        }
 
     return 0;
 }

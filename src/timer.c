@@ -73,7 +73,13 @@ void timer_handle_interrupt(void) {
 }
 
 bool timer_consume_tick(void) {
-    unsigned int previous_status;
+   
+   // Avoid disabling interrupts when no tick is available
+   if (pending_ticks == 0) {
+    return false;
+   }
+    
+   unsigned int previous_status;
 
     // Temporarly disable global interrupts and save mstatus
     asm volatile(
