@@ -3,6 +3,153 @@
 #include "font.h"
 #include "level.h"
 
+typedef struct {
+    uint8_t background;
+    uint8_t background_grid;
+
+    uint8_t ground;
+    uint8_t ground_tile_seam;
+    uint8_t ground_tile_highlight;
+    uint8_t ground_line;
+
+    uint8_t spike;
+    uint8_t spike_border;
+
+    uint8_t block;
+    uint8_t block_border;
+    uint8_t block_inner_border;
+    uint8_t block_detail;
+} LevelTheme;
+
+static const LevelTheme level_themes[] = {
+    
+    // Level 1 - Blue
+    {
+    .background = COLOR_BACKGROUND,
+    .background_grid = COLOR_BACKGROUND_GRID,
+
+    .ground = COLOR_GROUND,
+    .ground_tile_seam = COLOR_GROUND_TILE_SEAM,
+    .ground_tile_highlight = COLOR_GROUND_TILE_HIGHLIGHT,
+    .ground_line = COLOR_GROUND_LINE,
+
+    .spike = COLOR_SPIKE,
+    .spike_border = COLOR_SPIKE_BORDER,
+
+    .block = COLOR_BLOCK,
+    .block_border = COLOR_BLOCK_BORDER,
+    .block_inner_border = COLOR_BLOCK_INNER_BORDER,
+    .block_detail = COLOR_BLOCK_DETAIL
+
+    }, 
+
+    // Level 2 — Green
+    {
+    .background = 0x04,
+    .background_grid = 0x08,
+
+    .ground = 0x29,
+    .ground_tile_seam = 0x04,
+    .ground_tile_highlight = 0x4D,
+    .ground_line = 0x1D,
+
+    .spike = 0x5E,
+    .spike_border = 0xBF,
+
+    .block = 0x2D,
+    .block_border = 0x5D,
+    .block_inner_border = 0x08,
+    .block_detail = 0x4D
+    },
+
+    // Level 3 — Yellow
+    {
+    .background = 0x24,
+    .background_grid = 0x48,
+
+    .ground = 0x68,
+    .ground_tile_seam = 0x24,
+    .ground_tile_highlight = 0xB0,
+    .ground_line = 0xFD,
+
+    .spike = 0xFC,
+    .spike_border = 0xFF,
+
+    .block = 0xB0,
+    .block_border = 0xD9,
+    .block_inner_border = 0x48,
+    .block_detail = 0xD8
+    },
+
+    // Level 4 — Orange
+    {
+    .background = 0x40,
+    .background_grid = 0x64,
+
+    .ground = 0x88,
+    .ground_tile_seam = 0x40,
+    .ground_tile_highlight = 0xAC,
+    .ground_line = 0xF0,
+
+    .spike = 0xF4,
+    .spike_border = 0xFD,
+
+    .block = 0xA8,
+    .block_border = 0xF5,
+    .block_inner_border = 0x64,
+    .block_detail = 0xCC
+    },
+
+    // Level 5 — Red
+    {
+    .background = 0x40,
+    .background_grid = 0x61,
+
+    .ground = 0x64,
+    .ground_tile_seam = 0x40,
+    .ground_tile_highlight = 0xA5,
+    .ground_line = 0xE5,
+
+    .spike = 0xE1,
+    .spike_border = 0xED,
+
+    .block = 0x81,
+    .block_border = 0xE5,
+    .block_inner_border = 0x41,
+    .block_detail = 0xA5
+    },
+
+    // Level 6 — Dark purple and white
+    {
+    .background = 0x01,
+    .background_grid = 0x21,
+
+    .ground = 0x22,
+    .ground_tile_seam = 0x00,
+    .ground_tile_highlight = 0x46,
+    .ground_line = 0xFF,
+
+    .spike = 0xFF,
+    .spike_border = 0xB7,
+
+    .block = 0x42,
+    .block_border = 0xB7,
+    .block_inner_border = 0x01,
+    .block_detail = 0x6B
+    }
+};
+
+static const LevelTheme *graphics_get_theme(int level_index) {
+    
+    int theme_count = sizeof(level_themes) / sizeof(level_themes[0]);
+
+    if (level_index < 0 || level_index >= theme_count) {
+        return &level_themes[0];
+    }
+
+    return &level_themes[level_index];
+}
+
 
 #define FRAME_A_ADDRESS 0x08000000
 #define FRAME_B_ADDRESS 0x08012C00
@@ -369,7 +516,7 @@ void graphics_swap_buffers(void) {
 #endif
 }
 
-static void graphics_draw_block(int x, int y, int width, int height) {
+static void graphics_draw_block(int x, int y, int width, int height, const LevelTheme *theme) {
     if (width <= 0 || height <= 0) {
         return;
     }
@@ -378,20 +525,20 @@ static void graphics_draw_block(int x, int y, int width, int height) {
     int inset = border + BLOCK_INNER_BORDER_WIDTH;
 
     // Outer border
-    graphics_draw_rect(x, y, width, height, COLOR_BLOCK_BORDER);
+    graphics_draw_rect(x, y, width, height, theme->block_border);
 
     // Inner border
-    graphics_draw_rect(x + border, y + border, width - 2 * border, height - 2 * border, COLOR_BLOCK_INNER_BORDER);
+    graphics_draw_rect(x + border, y + border, width - 2 * border, height - 2 * border, theme->block_inner_border);
 
     // Block interior
-    graphics_draw_rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset, COLOR_BLOCK);
+    graphics_draw_rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset, theme->block);
 
     // Draw diagonal decorative pattern
     for (int dy = inset + 1; dy < height - inset - 1; dy++) {
 
         for (int dx = inset + 1; dx < width - inset - 1; dx++) {
             if ((dx + dy) % BLOCK_DETAIL_SPACING == 0) {
-                graphics_draw_pixel(x + dx, y + dy, COLOR_BLOCK_DETAIL);
+                graphics_draw_pixel(x + dx, y + dy, theme->block_detail);
             }
         }
     }
@@ -437,9 +584,9 @@ static void graphics_draw_player(int x, int y, int width, int height) {
     graphics_draw_rect(x + width / 4, y + height * 13 / 20, width - 2 * (width / 4), height / 10, COLOR_PLAYER_FACE);
 }
 
-static void graphics_draw_background(int camera_x) {
+static void graphics_draw_background(int camera_x, const LevelTheme *theme) {
 
-    graphics_clear(COLOR_BACKGROUND);
+    graphics_clear(theme->background);
 
     int offset = (camera_x / BACKGROUND_PARALLAX_DIVISOR) % BACKGROUND_GRID_SPACING;
 
@@ -450,19 +597,19 @@ static void graphics_draw_background(int camera_x) {
 
     // Vertical grid lines
     for (int x = -offset; x < VGA_WIDTH; x += BACKGROUND_GRID_SPACING) {
-        graphics_draw_rect(x, 0, 1, GROUND_Y, COLOR_BACKGROUND_GRID);
+        graphics_draw_rect(x, 0, 1, GROUND_Y, theme->background_grid);
     }
 
     // Horizontal grid lines
     for (int y = 0; y < GROUND_Y; y += BACKGROUND_GRID_SPACING) {
-        graphics_draw_rect(0, y, VGA_WIDTH, 1, COLOR_BACKGROUND_GRID);
+        graphics_draw_rect(0, y, VGA_WIDTH, 1, theme->background_grid);
     }
 }
 
-static void graphics_draw_ground(int camera_x) {
+static void graphics_draw_ground(int camera_x, const LevelTheme *theme) {
 
     // Base ground surface
-    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_HEIGHT, COLOR_GROUND);
+    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_HEIGHT, theme->ground);
 
     int offset = camera_x % GROUND_TILE_WIDTH;
 
@@ -480,29 +627,31 @@ static void graphics_draw_ground(int camera_x) {
 
         // Horizontal seam between tile rows
         if (row > 0) {
-            graphics_draw_rect(0, y, VGA_WIDTH, GROUND_TILE_SEAM_WIDTH, COLOR_GROUND_TILE_SEAM);
+            graphics_draw_rect(0, y, VGA_WIDTH, GROUND_TILE_SEAM_WIDTH, theme->ground_tile_seam);
         }
 
         for (int x = -row_offset; x < VGA_WIDTH; x += GROUND_TILE_WIDTH) {
             
             // Vertical tile seem
-            graphics_draw_rect(x, y, GROUND_TILE_SEAM_WIDTH, GROUND_TILE_HEIGHT, COLOR_GROUND_TILE_SEAM);
+            graphics_draw_rect(x, y, GROUND_TILE_SEAM_WIDTH, GROUND_TILE_HEIGHT, theme->ground_tile_seam);
 
             // Highlight along top of each tile
-            graphics_draw_rect(x + GROUND_TILE_SEAM_WIDTH, y + 4, GROUND_TILE_WIDTH - GROUND_TILE_SEAM_WIDTH, 1, COLOR_GROUND_TILE_HIGHLIGHT);
+            graphics_draw_rect(x + GROUND_TILE_SEAM_WIDTH, y + 4, GROUND_TILE_WIDTH - GROUND_TILE_SEAM_WIDTH, 1, theme->ground_tile_highlight);
         } 
     }
 
     // Finally draw ground's top edge
-    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_LINE_HEIGHT, COLOR_GROUND_LINE);
+    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_LINE_HEIGHT, theme->ground_line);
 
 }
 
 static void graphics_render_gameplay(const GameState *state) {
-    
-    graphics_draw_background(state->camera_x);
 
-    graphics_draw_ground(state->camera_x);
+    const LevelTheme *theme = graphics_get_theme(state->active_level_index);
+    
+    graphics_draw_background(state->camera_x, theme);
+
+    graphics_draw_ground(state->camera_x, theme);
 
     int player_screen_x = state->player.x - state->camera_x;
 
@@ -521,7 +670,7 @@ static void graphics_render_gameplay(const GameState *state) {
             state->spikes[i].y, 
             state->spikes[i].width, 
             state->spikes[i].height, 
-            COLOR_SPIKE_BORDER, 
+            theme->spike_border, 
             state->spikes[i].upside_down
         ); //Draw the spikes
 
@@ -530,7 +679,7 @@ static void graphics_render_gameplay(const GameState *state) {
             state->spikes[i].y + SPIKE_BORDER_WIDTH,
             state->spikes[i].width - (2 * SPIKE_BORDER_WIDTH),
             state->spikes[i].height - (2 * SPIKE_BORDER_WIDTH),
-            COLOR_SPIKE,
+            theme->spike,
             state->spikes[i].upside_down
         );
     }
@@ -546,7 +695,8 @@ static void graphics_render_gameplay(const GameState *state) {
             screen_x,
             state->blocks[i].y,
             state->blocks[i].width,
-            state->blocks[i].height
+            state->blocks[i].height,
+            theme
         );
     }
 }
@@ -572,9 +722,11 @@ static void graphics_render_gameplay(const GameState *state) {
     // Render main menu
     static void graphics_render_menu(const GameState *state) {
 
-        graphics_draw_background(0);
+        const LevelTheme *theme = graphics_get_theme(0);
 
-        graphics_draw_ground(0);
+        graphics_draw_background(0, theme);
+
+        graphics_draw_ground(0, theme);
 
         // Game title
         graphics_draw_centered_text(
@@ -632,7 +784,7 @@ static void graphics_render_gameplay(const GameState *state) {
         graphics_draw_triangle(
             265, GROUND_Y - 25,
             25, 25,
-            COLOR_SPIKE, false
+            theme->spike, false
         );
     }
 

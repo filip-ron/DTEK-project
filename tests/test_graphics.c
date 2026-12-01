@@ -1293,7 +1293,72 @@ assert(graphics_get_pixel(32, GROUND_Y + 5) == COLOR_GROUND_TILE_SEAM);
 assert(graphics_get_pixel(34, GROUND_Y + 5) == COLOR_GROUND);
 printf("Test 58 passed: Fixed ground highlight and menu tiles\n");
 
-printf("\nAll 58 graphics tests passed!\n");
+// Test 59: All six palettes render their expected colours
+// Columns: background, grid, ground, seam, highlight, ground line,
+// spike, spike border, block, block border, inner border, detail.
+const uint8_t palettes[6][12] = {
+    {COLOR_BACKGROUND, COLOR_BACKGROUND_GRID, COLOR_GROUND,
+     COLOR_GROUND_TILE_SEAM, COLOR_GROUND_TILE_HIGHLIGHT, COLOR_GROUND_LINE,
+     COLOR_SPIKE, COLOR_SPIKE_BORDER, COLOR_BLOCK, COLOR_BLOCK_BORDER,
+     COLOR_BLOCK_INNER_BORDER, COLOR_BLOCK_DETAIL},
+    {0x04,0x08,0x29,0x04,0x4D,0x1D,0x5E,0xBF,0x2D,0x5D,0x08,0x4D},
+    {0x24,0x48,0x68,0x24,0xB0,0xFD,0xFC,0xFF,0xB0,0xD9,0x48,0xD8},
+    {0x40,0x64,0x88,0x40,0xAC,0xF0,0xF4,0xFD,0xA8,0xF5,0x64,0xCC},
+    {0x40,0x61,0x64,0x40,0xA5,0xE5,0xE1,0xED,0x81,0xE5,0x41,0xA5},
+    {0x01,0x21,0x22,0x00,0x46,0xFF,0xFF,0xB7,0x42,0xB7,0x01,0x6B}
+};
+GameState theme_state = {0};
+theme_state.status = GAME_RUNNING;
+theme_state.player = player_state.player;
+theme_state.spike_count = 1;
+theme_state.spikes[0] = (Spike){.x=100,.y=100,.width=15,.height=12};
+theme_state.block_count = 1;
+theme_state.blocks[0] = (Block){.x=150,.y=100,.width=20,.height=20};
+for (int i = 0; i < 6; i++) {
+    theme_state.active_level_index = i;
+    graphics_render(&theme_state);
+    const uint8_t *p = palettes[i];
+    assert(graphics_get_pixel(33,15) == p[0]);
+    assert(graphics_get_pixel(32,15) == p[1]);
+    assert(graphics_get_pixel(34,GROUND_Y+5) == p[2]);
+    assert(graphics_get_pixel(32,GROUND_Y+5) == p[3]);
+    assert(graphics_get_pixel(10,GROUND_Y+4) == p[4]);
+    assert(graphics_get_pixel(10,GROUND_Y) == p[5]);
+    assert(graphics_get_pixel(107,105) == p[6]);
+    assert(graphics_get_pixel(107,100) == p[7]);
+    assert(graphics_get_pixel(160,110) == p[8]);
+    assert(graphics_get_pixel(150,100) == p[9]);
+    assert(graphics_get_pixel(152,110) == p[10]);
+    assert(graphics_get_pixel(154,104) == p[11]);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X+10,110) == COLOR_PLAYER);
+}
+printf("Test 59 passed: Six level palettes\n");
+
+// Test 60: Active level, not selected level, determines gameplay colours
+ theme_state.active_level_index = 1;
+ theme_state.selected_level_index = 2;
+ graphics_render(&theme_state);
+ assert(graphics_get_pixel(33,15) == palettes[1][0]);
+ theme_state.status = GAME_PAUSED;
+ graphics_render(&theme_state);
+ assert(graphics_get_pixel(33,15) == palettes[1][0]);
+ printf("Test 60 passed: Active level theme and pause\n");
+
+// Test 61: Invalid indices fall back to blue; menu remains blue
+ theme_state.status = GAME_RUNNING;
+ for (int i = -1; i <= 6; i += 7) {
+     theme_state.active_level_index = i;
+     graphics_render(&theme_state);
+     assert(graphics_get_pixel(33,15) == COLOR_BACKGROUND);
+ }
+ theme_state.status = GAME_MENU;
+ theme_state.active_level_index = 4;
+ theme_state.selected_level_index = 1;
+ graphics_render(&theme_state);
+ assert(graphics_get_pixel(33,15) == COLOR_BACKGROUND);
+ printf("Test 61 passed: Theme fallback and menu\n");
+
+printf("\nAll 61 graphics tests passed!\n");
 
 return 0;
 
