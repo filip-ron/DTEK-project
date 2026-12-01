@@ -1249,10 +1249,51 @@ graphics_render(&layered_state);
 assert(graphics_get_pixel(32, 96) == COLOR_PLAYER_BORDER);
 assert(graphics_get_pixel(32, 110) == COLOR_PLAYER_BORDER);
 assert(graphics_get_pixel(32, GROUND_Y) == COLOR_GROUND_LINE);
-assert(graphics_get_pixel(32, GROUND_Y + GROUND_LINE_HEIGHT) == COLOR_GROUND);
+assert(graphics_get_pixel(32, GROUND_Y + GROUND_LINE_HEIGHT) == COLOR_GROUND_TILE_SEAM);
 printf("Test 55 passed: Background layering\n");
 
-printf("\nAll 55 graphics tests passed!\n");
+// Test 56: Stationary staggered ground tiles
+GameState tile_state = {0};
+tile_state.status = GAME_RUNNING;
+graphics_render(&tile_state);
+assert(graphics_get_pixel(32, GROUND_Y + 5) == COLOR_GROUND_TILE_SEAM);
+assert(graphics_get_pixel(33, GROUND_Y + 5) == COLOR_GROUND_TILE_SEAM);
+assert(graphics_get_pixel(34, GROUND_Y + 5) == COLOR_GROUND);
+assert(graphics_get_pixel(16, GROUND_Y + 25) == COLOR_GROUND_TILE_SEAM);
+assert(graphics_get_pixel(32, GROUND_Y + 25) == COLOR_GROUND);
+assert(graphics_get_pixel(10, GROUND_Y + 20) == COLOR_GROUND_TILE_SEAM);
+assert(graphics_get_pixel(10, GROUND_Y + 4) == COLOR_GROUND_TILE_HIGHLIGHT);
+printf("Test 56 passed: Staggered ground tiles\n");
+
+// Test 57: Full-speed scrolling, wrapping and negative camera
+int tile_cameras[] = {0, 4, 31, 32, 36, -4};
+for (unsigned int i = 0; i < sizeof(tile_cameras)/sizeof(tile_cameras[0]); i++) {
+    tile_state.camera_x = tile_cameras[i];
+    graphics_render(&tile_state);
+    for (int x = 0; x < VGA_WIDTH; x++) {
+        int phase = ((x + tile_state.camera_x) % 32 + 32) % 32;
+        int lower_phase = (phase + 16) % 32;
+        assert(graphics_get_pixel(x, GROUND_Y + 5) ==
+               (phase < 2 ? COLOR_GROUND_TILE_SEAM : COLOR_GROUND));
+        assert(graphics_get_pixel(x, GROUND_Y + 25) ==
+               (lower_phase < 2 ? COLOR_GROUND_TILE_SEAM : COLOR_GROUND));
+    }
+}
+printf("Test 57 passed: Ground scrolling and wrapping\n");
+
+// Test 58: Ground highlight stays fixed and menu tiles are stationary
+for (int x = 0; x < VGA_WIDTH; x++) {
+    assert(graphics_get_pixel(x, GROUND_Y) == COLOR_GROUND_LINE);
+    assert(graphics_get_pixel(x, GROUND_Y + 1) == COLOR_GROUND_LINE);
+}
+tile_state.status = GAME_MENU;
+tile_state.camera_x = 13;
+graphics_render(&tile_state);
+assert(graphics_get_pixel(32, GROUND_Y + 5) == COLOR_GROUND_TILE_SEAM);
+assert(graphics_get_pixel(34, GROUND_Y + 5) == COLOR_GROUND);
+printf("Test 58 passed: Fixed ground highlight and menu tiles\n");
+
+printf("\nAll 58 graphics tests passed!\n");
 
 return 0;
 

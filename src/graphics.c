@@ -459,25 +459,50 @@ static void graphics_draw_background(int camera_x) {
     }
 }
 
+static void graphics_draw_ground(int camera_x) {
+
+    // Base ground surface
+    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_HEIGHT, COLOR_GROUND);
+
+    int offset = camera_x % GROUND_TILE_WIDTH;
+
+    // Handle negative camera positions
+    if (offset < 0) {
+        offset += GROUND_TILE_WIDTH;
+    }
+
+    int row = 0;
+
+    for (int y = GROUND_Y; y < VGA_HEIGHT; y += GROUND_TILE_HEIGHT, row++) {
+
+        // Shift every second row by half a tile (brick texture)
+        int row_offset = (offset + (row % 2) * (GROUND_TILE_WIDTH / 2)) % GROUND_TILE_WIDTH;
+
+        // Horizontal seam between tile rows
+        if (row > 0) {
+            graphics_draw_rect(0, y, VGA_WIDTH, GROUND_TILE_SEAM_WIDTH, COLOR_GROUND_TILE_SEAM);
+        }
+
+        for (int x = -row_offset; x < VGA_WIDTH; x += GROUND_TILE_WIDTH) {
+            
+            // Vertical tile seem
+            graphics_draw_rect(x, y, GROUND_TILE_SEAM_WIDTH, GROUND_TILE_HEIGHT, COLOR_GROUND_TILE_SEAM);
+
+            // Highlight along top of each tile
+            graphics_draw_rect(x + GROUND_TILE_SEAM_WIDTH, y + 4, GROUND_TILE_WIDTH - GROUND_TILE_SEAM_WIDTH, 1, COLOR_GROUND_TILE_HIGHLIGHT);
+        } 
+    }
+
+    // Finally draw ground's top edge
+    graphics_draw_rect(0, GROUND_Y, VGA_WIDTH, GROUND_LINE_HEIGHT, COLOR_GROUND_LINE);
+
+}
+
 static void graphics_render_gameplay(const GameState *state) {
     
     graphics_draw_background(state->camera_x);
 
-    graphics_draw_rect(
-        0, 
-        GROUND_Y, 
-        VGA_WIDTH, 
-        GROUND_HEIGHT, 
-        COLOR_GROUND
-    ); //Start creating ground 
-
-    graphics_draw_rect(
-        0,
-        GROUND_Y,
-        VGA_WIDTH,
-        GROUND_LINE_HEIGHT,
-        COLOR_GROUND_LINE
-    );
+    graphics_draw_ground(state->camera_x);
 
     int player_screen_x = state->player.x - state->camera_x;
 
@@ -549,18 +574,7 @@ static void graphics_render_gameplay(const GameState *state) {
 
         graphics_draw_background(0);
 
-        // Draw ground
-        graphics_draw_rect(
-            0, GROUND_Y,
-            VGA_WIDTH, GROUND_HEIGHT,
-            COLOR_GROUND
-        );
-
-        graphics_draw_rect(
-            0, GROUND_Y,
-            VGA_WIDTH, GROUND_LINE_HEIGHT, 
-            COLOR_GROUND_LINE
-        );
+        graphics_draw_ground(0);
 
         // Game title
         graphics_draw_centered_text(
