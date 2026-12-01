@@ -397,6 +397,46 @@ static void graphics_draw_block(int x, int y, int width, int height) {
     }
 }
 
+static void graphics_draw_player(int x, int y, int width, int height) {
+
+    if (width <= 0 || height <= 0) {
+        return;
+    } 
+
+    int border = PLAYER_BORDER_WIDTH;
+    int inset = border + PLAYER_INNER_BORDER_WIDTH;
+
+    // Outer border
+    graphics_draw_rect(x, y, width, height, COLOR_PLAYER_BORDER);
+
+    // Inner border
+    graphics_draw_rect(x + border, y + border, width - 2 * border, height - 2 * border, COLOR_PLAYER_INNER_BORDER);
+
+    // Player Interior
+    graphics_draw_rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset, COLOR_PLAYER);
+
+    // Only draw facial details if the player is large enough
+    if (width < 16 || height < 16) {
+        return;
+    }
+
+    int eye_width = width / 6;
+    int eye_height = height / 5;
+    int eye_y = y + height / 4;
+
+    int left_eye_x = x + width / 4;
+    int right_eye_x = x + width - width / 4 - eye_width;
+
+    // Left eye
+    graphics_draw_rect(left_eye_x, eye_y, eye_width, eye_height, COLOR_PLAYER_FACE);
+
+    // Right eye
+    graphics_draw_rect(right_eye_x, eye_y, eye_width, eye_height, COLOR_PLAYER_FACE);
+
+    // Mouth
+    graphics_draw_rect(x + width / 4, y + height * 13 / 20, width - 2 * (width / 4), height / 10, COLOR_PLAYER_FACE);
+}
+
 static void graphics_render_gameplay(const GameState *state) {
     
     graphics_clear(COLOR_BACKGROUND); //initialize with black screen
@@ -419,21 +459,7 @@ static void graphics_render_gameplay(const GameState *state) {
 
     int player_screen_x = state->player.x - state->camera_x;
 
-    graphics_draw_rect(
-        player_screen_x,
-        state->player.y, 
-        state->player.width, 
-        state->player.height, 
-        COLOR_PLAYER_BORDER
-    ); //Draw the player 
-
-    graphics_draw_rect(
-        player_screen_x + PLAYER_BORDER_WIDTH, 
-        state->player.y + PLAYER_BORDER_WIDTH, 
-        state->player.width - (2 * PLAYER_BORDER_WIDTH), 
-        state->player.height - (2 * PLAYER_BORDER_WIDTH), 
-        COLOR_PLAYER
-    ); 
+    graphics_draw_player(player_screen_x, state->player.y, state->player.width, state->player.height);
 
 
     for(int i = 0; i < state->spike_count; i++) {
@@ -564,19 +590,7 @@ static void graphics_render_gameplay(const GameState *state) {
         );
 
         // Decorative player
-        graphics_draw_rect(
-            25, GROUND_Y - PLAYER_HEIGHT,
-            PLAYER_WIDTH, PLAYER_HEIGHT,
-            COLOR_PLAYER_BORDER
-        );
-
-        graphics_draw_rect(
-            25 + PLAYER_BORDER_WIDTH,
-            GROUND_Y - PLAYER_HEIGHT + PLAYER_BORDER_WIDTH,
-            PLAYER_WIDTH - 2 * PLAYER_BORDER_WIDTH,
-            PLAYER_HEIGHT - 2 * PLAYER_BORDER_WIDTH,
-            COLOR_PLAYER
-        );
+        graphics_draw_player(25, GROUND_Y - PLAYER_HEIGHT, PLAYER_WIDTH, PLAYER_HEIGHT);
 
         // Decorative spike
         graphics_draw_triangle(

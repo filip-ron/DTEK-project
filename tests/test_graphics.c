@@ -164,11 +164,11 @@ int main(void) {
     assert(graphics_get_pixel(PLAYER_SCREEN_X + 1, 110)
            == COLOR_PLAYER_BORDER);
 
-    // Bright interior
+    // Inner border and bright interior
     assert(graphics_get_pixel(PLAYER_SCREEN_X + 2, 102)
-           == COLOR_PLAYER);
+           == COLOR_PLAYER_INNER_BORDER);
     assert(graphics_get_pixel(PLAYER_SCREEN_X + 17, 117)
-           == COLOR_PLAYER);
+           == COLOR_PLAYER_INNER_BORDER);
     assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
            == COLOR_PLAYER);
 
@@ -644,7 +644,7 @@ assert(graphics_get_pixel(25, GROUND_Y - PLAYER_HEIGHT)
 assert(graphics_get_pixel(
     25 + PLAYER_BORDER_WIDTH,
     GROUND_Y - PLAYER_HEIGHT + PLAYER_BORDER_WIDTH
-) == COLOR_PLAYER);
+) == COLOR_PLAYER_INNER_BORDER);
 
 // Ground
 assert(graphics_get_pixel(100, GROUND_Y)
@@ -694,7 +694,7 @@ for (int index = 0; index < level_get_count(); index++) {
 }
 
 // Check unavailable level
-selection_state.selected_level_index = 3;
+selection_state.selected_level_index = level_get_count();
 
 graphics_render(&selection_state);
 
@@ -713,7 +713,7 @@ for (int y = 65; y < 72; y++) {
 
 assert(unavailable_pixels > 0);
 
-printf("Level selection rendering tests passed\n");
+printf("Tests 45 and 46 passed: Level selection rendering\n");
 
 
 // Test 29: Running state rendering
@@ -1149,7 +1149,81 @@ assert(graphics_get_pixel(100, 103) == COLOR_BACKGROUND);
 printf("Test 48 passed: Small block dimensions\n");
 
 
-printf("\nAll 48 graphics tests passed!\n");
+
+// Test 49: Player inner border and interior
+graphics_render(&player_state);
+for (int d = 2; d < 18; d++) {
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + d, 102) == COLOR_PLAYER_INNER_BORDER);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + d, 117) == COLOR_PLAYER_INNER_BORDER);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 2, 100 + d) == COLOR_PLAYER_INNER_BORDER);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 17, 100 + d) == COLOR_PLAYER_INNER_BORDER);
+}
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 3, 103) == COLOR_PLAYER);
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 16, 116) == COLOR_PLAYER);
+printf("Test 49 passed: Player inner border\n");
+
+// Test 50: Player eyes and mouth
+for (int dy = 5; dy < 9; dy++) {
+    for (int dx = 0; dx < 3; dx++) {
+        uint8_t expected = COLOR_PLAYER_FACE;
+        assert(graphics_get_pixel(PLAYER_SCREEN_X + 5 + dx, 100 + dy) == expected);
+        assert(graphics_get_pixel(PLAYER_SCREEN_X + 12 + dx, 100 + dy) == expected);
+    }
+}
+for (int dy = 13; dy < 15; dy++) {
+    for (int dx = 5; dx < 15; dx++) {
+        assert(graphics_get_pixel(PLAYER_SCREEN_X + dx, 100 + dy) == COLOR_PLAYER_FACE);
+    }
+}
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 106) == COLOR_PLAYER);
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 112) == COLOR_PLAYER);
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 115) == COLOR_PLAYER);
+printf("Test 50 passed: Player eyes and mouth\n");
+
+// Test 51: Partially off-screen player
+GameState clipped_player_state = player_state;
+clipped_player_state.camera_x = PLAYER_SCREEN_X + 10;
+graphics_render(&clipped_player_state);
+assert(graphics_get_pixel(0, 110) == COLOR_PLAYER);
+assert(graphics_get_pixel(2, 106) == COLOR_PLAYER_FACE);
+assert(graphics_get_pixel(3, 105) == COLOR_PLAYER_FACE);
+assert(graphics_get_pixel(7, 110) == COLOR_PLAYER_INNER_BORDER);
+assert(graphics_get_pixel(9, 110) == COLOR_PLAYER_BORDER);
+assert(graphics_get_pixel(10, 110) == COLOR_BACKGROUND);
+printf("Test 51 passed: Partially off-screen player\n");
+
+// Test 52: Small player dimensions without facial details
+GameState small_player_state = player_state;
+small_player_state.player.width = 10;
+small_player_state.player.height = 10;
+graphics_render(&small_player_state);
+for (int dy = 0; dy < 10; dy++) {
+    for (int dx = 0; dx < 10; dx++) {
+        uint8_t expected;
+        if (dx < 2 || dx >= 8 || dy < 2 || dy >= 8) {
+            expected = COLOR_PLAYER_BORDER;
+        } else if (dx == 2 || dx == 7 || dy == 2 || dy == 7) {
+            expected = COLOR_PLAYER_INNER_BORDER;
+        } else {
+            expected = COLOR_PLAYER;
+        }
+        assert(graphics_get_pixel(PLAYER_SCREEN_X + dx, 100 + dy) == expected);
+    }
+}
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 100) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(PLAYER_SCREEN_X, 110) == COLOR_BACKGROUND);
+small_player_state.player.width = 3;
+small_player_state.player.height = 3;
+graphics_render(&small_player_state);
+for (int dy = 0; dy < 3; dy++) {
+    for (int dx = 0; dx < 3; dx++) {
+        assert(graphics_get_pixel(PLAYER_SCREEN_X + dx, 100 + dy) == COLOR_PLAYER_BORDER);
+    }
+}
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 3, 100) == COLOR_BACKGROUND);
+printf("Test 52 passed: Small player dimensions\n");
+
+printf("\nAll 52 graphics tests passed!\n");
 
 return 0;
 
