@@ -437,9 +437,31 @@ static void graphics_draw_player(int x, int y, int width, int height) {
     graphics_draw_rect(x + width / 4, y + height * 13 / 20, width - 2 * (width / 4), height / 10, COLOR_PLAYER_FACE);
 }
 
+static void graphics_draw_background(int camera_x) {
+
+    graphics_clear(COLOR_BACKGROUND);
+
+    int offset = (camera_x / BACKGROUND_PARALLAX_DIVISOR) % BACKGROUND_GRID_SPACING;
+
+    // Handle negative camera positions
+    if (offset < 0) {
+        offset += BACKGROUND_GRID_SPACING;
+    }
+
+    // Vertical grid lines
+    for (int x = -offset; x < VGA_WIDTH; x += BACKGROUND_GRID_SPACING) {
+        graphics_draw_rect(x, 0, 1, GROUND_Y, COLOR_BACKGROUND_GRID);
+    }
+
+    // Horizontal grid lines
+    for (int y = 0; y < GROUND_Y; y += BACKGROUND_GRID_SPACING) {
+        graphics_draw_rect(0, y, VGA_WIDTH, 1, COLOR_BACKGROUND_GRID);
+    }
+}
+
 static void graphics_render_gameplay(const GameState *state) {
     
-    graphics_clear(COLOR_BACKGROUND); //initialize with black screen
+    graphics_draw_background(state->camera_x);
 
     graphics_draw_rect(
         0, 
@@ -525,7 +547,7 @@ static void graphics_render_gameplay(const GameState *state) {
     // Render main menu
     static void graphics_render_menu(const GameState *state) {
 
-        graphics_clear(COLOR_BACKGROUND);
+        graphics_draw_background(0);
 
         // Draw ground
         graphics_draw_rect(

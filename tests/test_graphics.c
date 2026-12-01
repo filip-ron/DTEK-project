@@ -7,6 +7,14 @@
 #include "config.h"
 #include "level.h"
 
+static uint8_t expected_background(int x, int y, int camera_x) {
+    int offset = (camera_x / BACKGROUND_PARALLAX_DIVISOR) % BACKGROUND_GRID_SPACING;
+    if (offset < 0) offset += BACKGROUND_GRID_SPACING;
+    return ((x + offset) % BACKGROUND_GRID_SPACING == 0 ||
+            y % BACKGROUND_GRID_SPACING == 0)
+        ? COLOR_BACKGROUND_GRID : COLOR_BACKGROUND;
+}
+
 int main(void) {
     graphics_init();
 
@@ -123,8 +131,7 @@ int main(void) {
        graphics_render(&ground_state);
 
        // Background above the ground
-       assert(graphics_get_pixel(100, GROUND_Y - 1)
-       == COLOR_BACKGROUND);
+       assert(graphics_get_pixel(100, GROUND_Y - 1) == expected_background(100, GROUND_Y - 1, 0));
 
        // Ground highlight
        for (int y = GROUND_Y; y < GROUND_Y + GROUND_LINE_HEIGHT; y++) {
@@ -173,12 +180,9 @@ int main(void) {
            == COLOR_PLAYER);
 
     // Outside player
-    assert(graphics_get_pixel(PLAYER_SCREEN_X - 1, 100)
-           == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(PLAYER_SCREEN_X + 20, 100)
-           == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(PLAYER_SCREEN_X, 120)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X - 1, 100) == expected_background(PLAYER_SCREEN_X - 1, 100, 0));
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 20, 100) == expected_background(PLAYER_SCREEN_X + 20, 100, 0));
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 120) == expected_background(PLAYER_SCREEN_X, 120, 0));
 
     printf("Test 10 passed: Player rendering with border\n");
 
@@ -211,8 +215,7 @@ int main(void) {
            == COLOR_SPIKE);
 
     // Outside triangle
-    assert(graphics_get_pixel(100, 100)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(100, 100) == expected_background(100, 100, 0));
 
     printf("Test 11 passed: Normal spike with border\n");
 
@@ -245,8 +248,7 @@ int main(void) {
            == COLOR_SPIKE);
 
     // Outside triangle
-    assert(graphics_get_pixel(100, 111)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(100, 111) == expected_background(100, 111, 0));
 
     printf("Test 12 passed: Upside-down spike with border\n");
 
@@ -283,10 +285,8 @@ int main(void) {
     assert(graphics_get_pixel(108, 108) == COLOR_BLOCK_DETAIL);
 
     // Outside block
-    assert(graphics_get_pixel(99, 100)
-           == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(120, 100)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(99, 100) == expected_background(99, 100, 0));
+    assert(graphics_get_pixel(120, 100) == expected_background(120, 100, 0));
 
     printf("Test 13 passed: Block rendering\n");
 
@@ -312,8 +312,7 @@ int main(void) {
            == COLOR_SPIKE_BORDER);
 
     // Original world position should be empty
-    assert(graphics_get_pixel(153, 100)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(153, 100) == expected_background(153, 100, camera_state.camera_x));
 
     printf("Test 14 passed: Camera scrolling with spikes\n");
 
@@ -332,8 +331,7 @@ int main(void) {
 
     graphics_render(&offscreen_state);
 
-    assert(graphics_get_pixel(319, 100)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(319, 100) == expected_background(319, 100, 0));
 
     printf("Test 15 passed: Off-screen spike\n");
 
@@ -395,10 +393,8 @@ int main(void) {
     graphics_render(&second_frame);
 
     // Old player pixels should now be background
-    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100)
-           == COLOR_BACKGROUND);
-    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X, 100) == expected_background(PLAYER_SCREEN_X, 100, 0));
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 110) == expected_background(PLAYER_SCREEN_X + 10, 110, 0));
 
     // Ground should still exist
     assert(graphics_get_pixel(PLAYER_SCREEN_X, GROUND_Y)
@@ -443,8 +439,7 @@ int main(void) {
            == COLOR_PLAYER);
 
     // Player should not appear at its world position
-    assert(graphics_get_pixel(PLAYER_SCREEN_X + 100, 100)
-           == COLOR_BACKGROUND);
+    assert(graphics_get_pixel(PLAYER_SCREEN_X + 100, 100) == expected_background(PLAYER_SCREEN_X + 100, 100, follow_state.camera_x));
 
     printf("Test 18 passed: Camera follows player\n");
 
@@ -730,11 +725,9 @@ graphics_render(&running_state);
 assert(graphics_get_pixel(PLAYER_SCREEN_X, PLAYER_START_Y)
        == COLOR_PLAYER_BORDER);
 
-assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
-       == COLOR_BACKGROUND);
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y) == expected_background(UI_PANEL_X, UI_PANEL_Y, 0));
 
-assert(graphics_get_pixel(45, 91)
-       == COLOR_BACKGROUND);
+assert(graphics_get_pixel(45, 91) == expected_background(45, 91, 0));
 
 printf("Test 29 passed: Running state rendering\n");
 
@@ -839,13 +832,15 @@ running_state.status = GAME_RUNNING;
 
 graphics_render(&running_state);
 
-assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y)
-       == COLOR_BACKGROUND);
+assert(graphics_get_pixel(UI_PANEL_X, UI_PANEL_Y) == expected_background(UI_PANEL_X, UI_PANEL_Y, 0));
 
 assert(graphics_get_pixel(
     UI_PANEL_X + UI_BORDER_WIDTH,
     UI_PANEL_Y + UI_BORDER_WIDTH
-) == COLOR_BACKGROUND);
+) == expected_background(
+    UI_PANEL_X + UI_BORDER_WIDTH,
+    UI_PANEL_Y + UI_BORDER_WIDTH
+, 0));
 
 assert(graphics_get_pixel(PLAYER_SCREEN_X, PLAYER_START_Y)
        == COLOR_PLAYER_BORDER);
@@ -1114,7 +1109,7 @@ assert(graphics_get_pixel(7, 110) == COLOR_BLOCK_INNER_BORDER);
 assert(graphics_get_pixel(9, 110) == COLOR_BLOCK_BORDER);
 
 // Outside the block
-assert(graphics_get_pixel(10, 110) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(10, 110) == expected_background(10, 110, clipped_block_state.camera_x));
 
 printf("Test 47 passed: Partially off-screen block\n");
 
@@ -1142,9 +1137,9 @@ for (int y = 100; y < 103; y++) {
 }
 
 // Verify no pixels outside the block were modified
-assert(graphics_get_pixel(99, 100) == COLOR_BACKGROUND);
-assert(graphics_get_pixel(103, 100) == COLOR_BACKGROUND);
-assert(graphics_get_pixel(100, 103) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(99, 100) == expected_background(99, 100, 0));
+assert(graphics_get_pixel(103, 100) == expected_background(103, 100, 0));
+assert(graphics_get_pixel(100, 103) == expected_background(100, 103, 0));
 
 printf("Test 48 passed: Small block dimensions\n");
 
@@ -1189,7 +1184,7 @@ assert(graphics_get_pixel(2, 106) == COLOR_PLAYER_FACE);
 assert(graphics_get_pixel(3, 105) == COLOR_PLAYER_FACE);
 assert(graphics_get_pixel(7, 110) == COLOR_PLAYER_INNER_BORDER);
 assert(graphics_get_pixel(9, 110) == COLOR_PLAYER_BORDER);
-assert(graphics_get_pixel(10, 110) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(10, 110) == expected_background(10, 110, clipped_player_state.camera_x));
 printf("Test 51 passed: Partially off-screen player\n");
 
 // Test 52: Small player dimensions without facial details
@@ -1210,8 +1205,8 @@ for (int dy = 0; dy < 10; dy++) {
         assert(graphics_get_pixel(PLAYER_SCREEN_X + dx, 100 + dy) == expected);
     }
 }
-assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 100) == COLOR_BACKGROUND);
-assert(graphics_get_pixel(PLAYER_SCREEN_X, 110) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 10, 100) == expected_background(PLAYER_SCREEN_X + 10, 100, 0));
+assert(graphics_get_pixel(PLAYER_SCREEN_X, 110) == expected_background(PLAYER_SCREEN_X, 110, 0));
 small_player_state.player.width = 3;
 small_player_state.player.height = 3;
 graphics_render(&small_player_state);
@@ -1220,10 +1215,44 @@ for (int dy = 0; dy < 3; dy++) {
         assert(graphics_get_pixel(PLAYER_SCREEN_X + dx, 100 + dy) == COLOR_PLAYER_BORDER);
     }
 }
-assert(graphics_get_pixel(PLAYER_SCREEN_X + 3, 100) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(PLAYER_SCREEN_X + 3, 100) == expected_background(PLAYER_SCREEN_X + 3, 100, 0));
 printf("Test 52 passed: Small player dimensions\n");
 
-printf("\nAll 52 graphics tests passed!\n");
+// Test 53: Stationary background grid
+GameState grid_state = {0};
+grid_state.status = GAME_RUNNING;
+graphics_render(&grid_state);
+assert(graphics_get_pixel(32, 15) == COLOR_BACKGROUND_GRID);
+assert(graphics_get_pixel(33, 15) == COLOR_BACKGROUND);
+assert(graphics_get_pixel(15, 32) == COLOR_BACKGROUND_GRID);
+assert(graphics_get_pixel(15, 33) == COLOR_BACKGROUND);
+printf("Test 53 passed: Background grid\n");
+
+// Test 54: Parallax displacement and wrapping
+int grid_cameras[] = {4, 8, 124, 128, 132, -4};
+for (unsigned int i = 0; i < sizeof(grid_cameras)/sizeof(grid_cameras[0]); i++) {
+    grid_state.camera_x = grid_cameras[i];
+    graphics_render(&grid_state);
+    for (int y = 0; y < GROUND_Y; y++) {
+        for (int x = 0; x < VGA_WIDTH; x++) {
+            assert(graphics_get_pixel(x, y) == expected_background(x, y, grid_state.camera_x));
+        }
+    }
+}
+printf("Test 54 passed: Parallax scrolling and wrapping\n");
+
+// Test 55: Foreground objects cover the grid
+GameState layered_state = player_state;
+layered_state.player.x = 32;
+layered_state.player.y = 96;
+graphics_render(&layered_state);
+assert(graphics_get_pixel(32, 96) == COLOR_PLAYER_BORDER);
+assert(graphics_get_pixel(32, 110) == COLOR_PLAYER_BORDER);
+assert(graphics_get_pixel(32, GROUND_Y) == COLOR_GROUND_LINE);
+assert(graphics_get_pixel(32, GROUND_Y + GROUND_LINE_HEIGHT) == COLOR_GROUND);
+printf("Test 55 passed: Background layering\n");
+
+printf("\nAll 55 graphics tests passed!\n");
 
 return 0;
 
