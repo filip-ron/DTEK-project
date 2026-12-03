@@ -1358,7 +1358,53 @@ printf("Test 59 passed: Six level palettes\n");
  assert(graphics_get_pixel(33,15) == COLOR_BACKGROUND);
  printf("Test 61 passed: Theme fallback and menu\n");
 
-printf("\nAll 61 graphics tests passed!\n");
+// Test 62: Finish marker geometry and checkerboard
+GameState finish_state = {0};
+finish_state.status = GAME_RUNNING;
+const Level *finish_level = level_get(0);
+assert(finish_level != NULL);
+finish_state.camera_x = finish_level->finish_x - 240;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(240, 2) == COLOR_GROUND_LINE);
+assert(graphics_get_pixel(240, GROUND_Y - 1) == COLOR_TEXT_WHITE);
+assert(graphics_get_pixel(242, GROUND_Y - 70) == COLOR_TEXT_WHITE);
+assert(graphics_get_pixel(250, GROUND_Y - 70) == 0x00);
+assert(graphics_get_pixel(242, GROUND_Y - 62) == 0x00);
+printf("Test 62 passed: Finish marker geometry\n");
+
+// Test 63: Full-speed scrolling and clipping
+finish_state.camera_x += 4;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(236, GROUND_Y - 1) == COLOR_TEXT_WHITE);
+finish_state.camera_x = finish_level->finish_x + 10;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(0, GROUND_Y - 70) == 0x00);
+finish_state.camera_x = finish_level->finish_x - VGA_WIDTH - 40;
+graphics_render(&finish_state);
+uint8_t expected_bg = graphics_get_pixel(319, GROUND_Y - 1);
+finish_state.active_level_index = -1;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(319, GROUND_Y - 1) == expected_bg);
+printf("Test 63 passed: Finish scrolling and clipping\n");
+
+// Test 64: Active level determines finish position and accent
+finish_state.active_level_index = 1;
+finish_state.selected_level_index = 0;
+finish_level = level_get(1);
+assert(finish_level != NULL);
+finish_state.camera_x = finish_level->finish_x - 240;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(240, 2) == palettes[1][5]);
+finish_state.active_level_index = -1;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(240, GROUND_Y - 1) != COLOR_TEXT_WHITE);
+finish_state.status = GAME_MENU;
+finish_state.active_level_index = 1;
+graphics_render(&finish_state);
+assert(graphics_get_pixel(240, 2) != COLOR_GROUND_LINE);
+printf("Test 64 passed: Active finish and invalid level\n");
+
+printf("\nAll 64 graphics tests passed!\n");
 
 return 0;
 

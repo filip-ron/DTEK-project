@@ -2,6 +2,7 @@
 #include "config.h"
 #include "font.h"
 #include "level.h"
+#include <stdlib.h>
 
 typedef struct {
     uint8_t background;
@@ -274,12 +275,8 @@ static void  graphics_draw_level_selection(const GameState *state) {
     int index = state->selected_level_index;
 
     if (index < 0 || index >= level_get_count()) {
-        graphics_draw_centered_text(
-            65,
-            "UNAVAILABLE LEVEL",
-            COLOR_TEXT_RED,
-            1
-        );
+        
+        graphics_draw_centered_text(65, "UNAVAILABLE LEVEL", COLOR_TEXT_RED, 1);
 
         return;
     }
@@ -288,12 +285,7 @@ static void  graphics_draw_level_selection(const GameState *state) {
 
     text[6] = '1' + index;
 
-    graphics_draw_centered_text(
-        65,
-        text,
-        COLOR_TEXT_YELLOW,
-        2
-    );
+    graphics_draw_centered_text(65, text, COLOR_TEXT_YELLOW, 2);
 
 }
 
@@ -329,10 +321,7 @@ switch (character) {
 
 }
 
-void graphics_draw_char(
-    int x, int y, char character, 
-    uint8_t color, int scale
-) {
+void graphics_draw_char(int x, int y, char character, uint8_t color, int scale) {
     if (scale <= 0) {
         return;
     }
@@ -345,34 +334,20 @@ void graphics_draw_char(
             uint8_t mask = 1u << (FONT_WIDTH - 1 - col);
 
             if (glyph[row] & mask) {
-                graphics_draw_rect(
-                    x + col * scale, 
-                    y + row * scale, 
-                    scale, 
-                    scale, 
-                    color
-                );
+                graphics_draw_rect(x + col * scale,  y + row * scale, scale, scale, color);
 
             }
         }
     }
 }
 
-void graphics_draw_text(
-    int x, int y, const char *text,
-    uint8_t color, int scale
-) {
+void graphics_draw_text(int x, int y, const char *text, uint8_t color, int scale) {
     if (text == 0 || scale <= 0) {
         return;
     }
 
     while (*text != '\0') {
-        graphics_draw_char(
-            x,
-            y,
-            *text,
-            color,
-            scale
+        graphics_draw_char(x, y, *text, color, scale
         );
 
         x += (FONT_WIDTH + FONT_SPACEING) * scale;
@@ -398,17 +373,11 @@ int graphics_text_width(const char *text, int scale) {
         return 0;
     }
 
-    return (
-        length * FONT_WIDTH + 
-        (length - 1) * FONT_SPACEING
-    ) * scale;
+    return (length * FONT_WIDTH + (length - 1) * FONT_SPACEING) * scale;
 }
 
 
-void graphics_draw_centered_text(
-    int y, const char *text, 
-    uint8_t color, int scale
-) {
+void graphics_draw_centered_text(int y, const char *text, uint8_t color, int scale) {
     int width = graphics_text_width(text, scale);
 
     int x = (VGA_WIDTH - width) / 2;
@@ -436,31 +405,13 @@ void graphics_draw_progress(int percentage) {
     int fill_width = (inner_width * percentage) / 100;
 
     // Outer border
-    graphics_draw_rect(
-        PROGRESS_BAR_X,
-        PROGRESS_BAR_Y,
-        PROGRESS_BAR_WIDTH,
-        PROGRESS_BAR_HEIGHT,
-        COLOR_PROGRESS_BORDER
-    );
+    graphics_draw_rect(PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BAR_WIDTH, PROGRESS_BAR_HEIGHT, COLOR_PROGRESS_BORDER);
 
     // Empty progress bar
-    graphics_draw_rect(
-        PROGRESS_BAR_X + PROGRESS_BAR_BORDER,
-        PROGRESS_BAR_Y + PROGRESS_BAR_BORDER,
-        inner_width,
-        inner_height,
-        COLOR_PROGRESS_BACKGROUND
-    );
+    graphics_draw_rect(PROGRESS_BAR_X + PROGRESS_BAR_BORDER, PROGRESS_BAR_Y + PROGRESS_BAR_BORDER, inner_width, inner_height, COLOR_PROGRESS_BACKGROUND);
 
     // Filled portion
-    graphics_draw_rect(
-        PROGRESS_BAR_X + PROGRESS_BAR_BORDER,
-        PROGRESS_BAR_Y + PROGRESS_BAR_BORDER,
-        fill_width,
-        inner_height,
-        COLOR_PROGRESS_FILL
-    );
+    graphics_draw_rect(PROGRESS_BAR_X + PROGRESS_BAR_BORDER, PROGRESS_BAR_Y + PROGRESS_BAR_BORDER, fill_width, inner_height, COLOR_PROGRESS_FILL);
 
     // Convert percentage into string
     char text[5];
@@ -481,13 +432,7 @@ void graphics_draw_progress(int percentage) {
     text[index] = '\0';
 
     // Draw percentage next to the bar
-    graphics_draw_text(
-        PROGRESS_BAR_X + PROGRESS_BAR_WIDTH + 8,
-        PROGRESS_BAR_Y + 1,
-        text, 
-        COLOR_TEXT_WHITE,
-        1
-    );
+    graphics_draw_text(PROGRESS_BAR_X + PROGRESS_BAR_WIDTH + 8, PROGRESS_BAR_Y + 1,text, COLOR_TEXT_WHITE,1);
 }
 
 void graphics_init(void) {
@@ -645,6 +590,54 @@ static void graphics_draw_ground(int camera_x, const LevelTheme *theme) {
 
 }
 
+static void graphics_draw_finish(const GameState *state, const LevelTheme *theme) {
+
+    const Level *level = level_get(state->active_level_index);
+
+    if (level == NULL) {
+        return;
+    }
+
+    int screen_x = level->finish_x - state->camera_x;
+
+    int flag_width = FINISH_FLAG_COLUMNS * FINISH_FLAG_CELL_SIZE;
+
+    // Skip the marker if completely outside the screen
+    if (screen_x + FINISH_POLE_WIDTH + flag_width <= 0 || screen_x >= VGA_WIDTH) {
+        return;
+    }
+
+    int pole_y = GROUND_Y - FINISH_POLE_HEIGHT;
+
+    // Dashed vertical finish line
+    for (int y = 0; y < GROUND_Y; y += FINISH_DASH_SPACING) {
+
+        graphics_draw_rect(screen_x, y, FINISH_POLE_WIDTH, FINISH_DASH_HEIGHT, theme->ground_line);
+    }
+
+    // Flagpole
+    graphics_draw_rect(screen_x, pole_y, FINISH_POLE_WIDTH, FINISH_POLE_HEIGHT, COLOR_FINISH_WHITE);
+
+    // Checkered flag
+    for (int row = 0; row < FINISH_FLAG_ROWS; row++) {
+        
+        for (int col = 0; col < FINISH_FLAG_COLUMNS; col++) {
+
+            uint8_t color = (row + col) % 2 == 0
+                ? COLOR_FINISH_WHITE
+                : COLOR_FINISH_BLACK;
+
+            
+                graphics_draw_rect(screen_x + FINISH_POLE_WIDTH + col * FINISH_FLAG_CELL_SIZE, pole_y + row * FINISH_FLAG_CELL_SIZE, FINISH_FLAG_CELL_SIZE, FINISH_FLAG_CELL_SIZE, color);
+        }
+    }
+
+    // Finish label
+    int text_width = graphics_text_width("FINISH", 1);
+
+    graphics_draw_text(screen_x - text_width / 2, pole_y - 15, "FINISH", COLOR_FINISH_WHITE, 1);
+}
+
 static void graphics_render_gameplay(const GameState *state) {
 
     const LevelTheme *theme = graphics_get_theme(state->active_level_index);
@@ -652,6 +645,8 @@ static void graphics_render_gameplay(const GameState *state) {
     graphics_draw_background(state->camera_x, theme);
 
     graphics_draw_ground(state->camera_x, theme);
+
+    graphics_draw_finish(state, theme);
 
     int player_screen_x = state->player.x - state->camera_x;
 
@@ -702,21 +697,11 @@ static void graphics_render_gameplay(const GameState *state) {
 }
 
 // Draw rectangular UI panel with a colored border
-    static void graphics_draw_panel(
-        int x, int y, int width, int height,
-        uint8_t border_color, uint8_t fill_color
-    ) {
-        graphics_draw_rect(
-            x, y, width, height, border_color
-        );
+    static void graphics_draw_panel(int x, int y, int width, int height, uint8_t border_color, uint8_t fill_color) {
+       
+        graphics_draw_rect(x, y, width, height, border_color);
 
-        graphics_draw_rect(
-            x + UI_BORDER_WIDTH,
-            y + UI_BORDER_WIDTH,
-            width - 2 * UI_BORDER_WIDTH,
-            height - 2 * UI_BORDER_WIDTH,
-            fill_color
-        );
+        graphics_draw_rect(x + UI_BORDER_WIDTH, y + UI_BORDER_WIDTH, width - 2 * UI_BORDER_WIDTH, height - 2 * UI_BORDER_WIDTH, fill_color);
     }
 
     // Render main menu
@@ -729,118 +714,56 @@ static void graphics_render_gameplay(const GameState *state) {
         graphics_draw_ground(0, theme);
 
         // Game title
-        graphics_draw_centered_text(
-            8, "GEOMETRY", COLOR_TEXT_CYAN, 3
-        );
+        graphics_draw_centered_text(8, "GEOMETRY", COLOR_TEXT_CYAN, 3);
 
-        graphics_draw_centered_text(
-            32, "DASH", COLOR_TEXT_YELLOW, 3
-        );
+        graphics_draw_centered_text(32, "DASH", COLOR_TEXT_YELLOW, 3);
 
         // Level selection
         graphics_draw_level_selection(state);
 
-        graphics_draw_centered_text(
-            81, "SW0 / SW1 - SELECT LEVEL",
-            COLOR_TEXT_CYAN, 1
-        );
+        graphics_draw_centered_text(81, "SW0 / SW1 - SELECT LEVEL",COLOR_TEXT_CYAN, 1);
 
         // Start button
-        graphics_draw_panel(
-            45, 91, 230, 30,
-            COLOR_TEXT_GREEN,
-            COLOR_UI_BUTTON
-        );
+        graphics_draw_panel(45, 91, 230, 30, COLOR_TEXT_GREEN, COLOR_UI_BUTTON);
 
-        graphics_draw_centered_text(
-            99, "FLICK SW6 TO START",
-            COLOR_TEXT_WHITE, 2
-        );
+        graphics_draw_centered_text(99, "FLICK SW6 TO START", COLOR_TEXT_WHITE, 2);
 
-        graphics_draw_centered_text(
-            132, "BTN1 - JUMP", 
-            COLOR_TEXT_WHITE, 1
-        );
+        graphics_draw_centered_text(132, "BTN1 - JUMP", COLOR_TEXT_WHITE, 1);
 
-        graphics_draw_centered_text(
-            145, "SW9 - PAUSE / RESUME",
-            COLOR_TEXT_WHITE, 1
-        );
+        graphics_draw_centered_text(145, "SW9 - PAUSE / RESUME",COLOR_TEXT_WHITE, 1);
 
-        graphics_draw_centered_text(
-            158, "SW8 - RESTART",
-            COLOR_TEXT_WHITE, 1
-        );
+        graphics_draw_centered_text(158, "SW8 - RESTART",COLOR_TEXT_WHITE, 1);
 
-        graphics_draw_centered_text(
-            171, "SW7 - MENU", 
-            COLOR_TEXT_WHITE, 1
-        );
+        graphics_draw_centered_text(171, "SW7 - MENU", COLOR_TEXT_WHITE, 1);
 
         // Decorative player
         graphics_draw_player(25, GROUND_Y - PLAYER_HEIGHT, PLAYER_WIDTH, PLAYER_HEIGHT);
 
         // Decorative spike
-        graphics_draw_triangle(
-            265, GROUND_Y - 25,
-            25, 25,
-            theme->spike, false
-        );
+        graphics_draw_triangle(265, GROUND_Y - 25,25, 25,theme->spike, false);
     }
 
     // Reusable overlay
-    static void graphics_render_overlay(
-        const char *title,
-        const char *instruction,
-        uint8_t accent_color
-    ) {
-        graphics_draw_panel(
-            UI_PANEL_X,
-            UI_PANEL_Y,
-            UI_PANEL_WIDTH,
-            UI_PANEL_HEIGHT,
-            accent_color,
-            COLOR_UI_PANEL
-        );
+    static void graphics_render_overlay(const char *title, const char *instruction, uint8_t accent_color) {
+        graphics_draw_panel(UI_PANEL_X, UI_PANEL_Y, UI_PANEL_WIDTH, UI_PANEL_HEIGHT, accent_color, COLOR_UI_PANEL);
 
-        graphics_draw_centered_text(
-            70, title,
-            accent_color, 3
-        );
+        graphics_draw_centered_text(70, title, accent_color, 3);
 
-        graphics_draw_centered_text(
-            110, instruction, 
-            COLOR_TEXT_WHITE, 2
-        );
+        graphics_draw_centered_text(110, instruction, COLOR_TEXT_WHITE, 2);
 
-        graphics_draw_centered_text(
-            140, "FLICK SW7 FOR MENU",
-            COLOR_TEXT_WHITE, 2
-        );
+        graphics_draw_centered_text(140, "FLICK SW7 FOR MENU", COLOR_TEXT_WHITE, 2);
     }
 
     static void graphics_render_pause(void) {
-        graphics_render_overlay(
-            "PAUSED",
-            "FLICK SW9 TO RESUME",
-            COLOR_TEXT_YELLOW
-        );
+        graphics_render_overlay("PAUSED", "FLICK SW9 TO RESUME",COLOR_TEXT_YELLOW);
     }
 
     static void graphics_render_game_over(void) {
-        graphics_render_overlay(
-            "GAME OVER",
-            "FLICK SW8 TO RESTART",
-            COLOR_TEXT_RED
-        );
+        graphics_render_overlay("GAME OVER", "FLICK SW8 TO RESTART", COLOR_TEXT_RED);
     }
 
     static void graphics_render_victory(void) {
-        graphics_render_overlay(
-            "VICTORT",
-            "FLICK SW8 TO REPLAY",
-            COLOR_TEXT_GREEN
-        );
+        graphics_render_overlay("VICTORY", "FLICK SW8 TO REPLAY", COLOR_TEXT_GREEN);
     }
 
     void graphics_render(const GameState *state) {
