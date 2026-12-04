@@ -1404,7 +1404,68 @@ graphics_render(&finish_state);
 assert(graphics_get_pixel(240, 2) != COLOR_GROUND_LINE);
 printf("Test 64 passed: Active finish and invalid level\n");
 
-printf("\nAll 64 graphics tests passed!\n");
+// Test 65: Attempt label matches the font renderer, including multiple digits.
+GameState attempt_state = {0};
+attempt_state.status = GAME_RUNNING;
+attempt_state.attempt_count = 123;
+attempt_state.attempt_ticks = 0;
+graphics_render(&attempt_state);
+int attempt_width = graphics_text_width("ATTEMPT 123", 2);
+int attempt_x = (VGA_WIDTH - attempt_width) / 2;
+uint8_t attempt_pixels[320 * 14];
+for (int dy = 0; dy < 14; dy++) {
+    for (int dx = 0; dx < attempt_width; dx++) {
+        attempt_pixels[dy * 320 + dx] = graphics_get_pixel(attempt_x + dx, ATTEMPT_TEXT_Y + dy);
+    }
+}
+attempt_state.attempt_count = 0;
+graphics_render(&attempt_state);
+graphics_draw_centered_text(ATTEMPT_TEXT_Y, "ATTEMPT 123", COLOR_TEXT_WHITE, 2);
+for (int dy = 0; dy < 14; dy++) {
+    for (int dx = 0; dx < attempt_width; dx++) {
+        assert(attempt_pixels[dy * 320 + dx] == graphics_get_pixel(attempt_x + dx, ATTEMPT_TEXT_Y + dy));
+    }
+}
+printf("Test 65 passed: Attempt label and multiple digits\n");
+
+// Test 66: Full brightness, midpoint fade and disappearance.
+attempt_state.attempt_count = 123;
+attempt_state.attempt_ticks = GAME_TICK_HZ;
+graphics_render(&attempt_state);
+// First glyph A: top row starts at glyph column 1.
+assert(graphics_get_pixel(attempt_x + 2, ATTEMPT_TEXT_Y) == COLOR_TEXT_WHITE);
+attempt_state.attempt_ticks = GAME_TICK_HZ + GAME_TICK_HZ / 2;
+graphics_render(&attempt_state);
+assert(graphics_get_pixel(attempt_x + 2, ATTEMPT_TEXT_Y) == 0x6E);
+attempt_state.attempt_ticks = 2 * GAME_TICK_HZ;
+graphics_render(&attempt_state);
+uint8_t expired_pixel = graphics_get_pixel(attempt_x + 2, ATTEMPT_TEXT_Y);
+attempt_state.attempt_count = 0;
+graphics_render(&attempt_state);
+assert(graphics_get_pixel(attempt_x + 2, ATTEMPT_TEXT_Y) == expired_pixel);
+printf("Test 66 passed: Attempt fade and expiration\n");
+
+// Test 67: Attempt text does not appear on paused screens or in the menu.
+for (int mode = 0; mode < 2; mode++) {
+    attempt_state.status = mode == 0 ? GAME_PAUSED : GAME_MENU;
+    attempt_state.attempt_count = 0;
+    graphics_render(&attempt_state);
+    for (int dy = 0; dy < 14; dy++) {
+        for (int dx = 0; dx < attempt_width; dx++) {
+            attempt_pixels[dy * 320 + dx] = graphics_get_pixel(attempt_x + dx, ATTEMPT_TEXT_Y + dy);
+        }
+    }
+    attempt_state.attempt_count = 123;
+    attempt_state.attempt_ticks = 0;
+    graphics_render(&attempt_state);
+    for (int dy = 0; dy < 14; dy++) {
+        for (int dx = 0; dx < attempt_width; dx++) {
+            assert(attempt_pixels[dy * 320 + dx] == graphics_get_pixel(attempt_x + dx, ATTEMPT_TEXT_Y + dy));
+        }
+    }
+}
+printf("Test 67 passed: Attempt hidden outside gameplay\n");
+printf("\nAll 67 graphics tests passed!\n");
 
 return 0;
 

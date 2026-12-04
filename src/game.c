@@ -15,6 +15,9 @@ bool game_init(GameState *state) {
     state->active_level_index = 0;
     state->status = GAME_MENU;
 
+    state->attempt_count = 0;
+    state->attempt_ticks = 0;
+
     return true;
 }
 
@@ -33,6 +36,9 @@ void game_update_controls(GameState *state) {
 
         state->selected_level_index = input_get_level_index();
 
+        state->attempt_count = 0;
+        state->attempt_ticks = 0;
+
         return;
     }
 
@@ -48,6 +54,9 @@ void game_update_controls(GameState *state) {
                 state->active_level_index = state-> selected_level_index;
 
                 state->status = GAME_RUNNING;
+
+                state->attempt_count = 1;
+                state->attempt_ticks = 0;
             }
         }
         return;
@@ -61,6 +70,8 @@ void game_update_controls(GameState *state) {
 
         if (level_load(state, level)) {
             state->status = GAME_RUNNING;
+
+            state->attempt_ticks = 0;
         }
     }
 
@@ -86,6 +97,10 @@ void game_update_controls(GameState *state) {
             return;
         }
 
+        if (state->attempt_ticks < ATTEMPT_TOTAL_TICKS) {
+            state->attempt_ticks++;
+        }
+
         const Level *level = level_get(state->active_level_index);
 
         if (level == 0) {
@@ -107,6 +122,7 @@ void game_update_controls(GameState *state) {
 
         // Death takes prio over victory
         if (state->status == GAME_OVER) {
+            state->attempt_count++;
             return;
         }
 

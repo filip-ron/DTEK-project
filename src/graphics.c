@@ -638,6 +638,80 @@ static void graphics_draw_finish(const GameState *state, const LevelTheme *theme
     graphics_draw_text(screen_x - text_width / 2, pole_y - 15, "FINISH", COLOR_FINISH_WHITE, 1);
 }
 
+static uint8_t graphics_blend_color(uint8_t foreground, uint8_t background, int remaining, int duration) {
+
+    if (remaining <= 0) {
+        return background;
+    }
+
+    if (remaining >= duration) {
+        return foreground;
+    }
+
+    int inverse = duration - remaining;
+
+    // Extract RGB332 color channels
+    int fg_r = (foreground >> 5) & 0x07;
+    int fg_g = (foreground >> 2) & 0x07;
+    int fg_b = foreground & 0x03;
+
+    int bg_r = (background >> 5) & 0x07;
+    int bg_g = (background >> 2) & 0x07;
+    int bg_b = background & 0x03;
+
+    // Blend each color channel separately
+    int r = ((fg_r * remaining + bg_r * inverse) / duration);
+    int g = ((fg_g * remaining + bg_g * inverse) / duration);
+    int b = ((fg_b * remaining + bg_b * inverse) / duration);
+
+    // Reassemble RGB332
+    return (uint8_t)((r << 5) | (g << 2) | b);
+}
+
+static void graphics_draw_attempt(const GameState *state, const LevelTheme *theme) {
+
+    // Only display during active gameplay
+    if (state->status != GAME_RUNNING || state->attempt_count == 0 || state->attempt_ticks >= ATTEMPT_TOTAL_TICKS) {
+        return;
+    }
+
+    uint8_t color = COLOR_TEXT_WHITE;
+
+    // Fade towards the levels backgorund color
+    if (state->attempt_ticks > ATTEMPT_VISIBLE_TICKS) {
+
+        int remaining = ATTEMPT_TOTAL_TICKS - state->attempt_ticks;
+
+        color = graphics_blend_color(COLOR_TEXT_WHITE, theme->background, remaining, ATTEMPT_FADE_TICKS);
+    }
+
+    // Build the attempt label without sprintf
+    char text[19] = "ATTEMPT ";
+
+    char digits[10];
+    int digit_count = 0;
+
+    unsigned int number = state->attempt_count;
+
+    // Extract diigts in reverse order
+    do {
+        digits[digit_count++] = '0' + number % 10;
+        number /= 10;
+    } while (number > 0);
+    
+    
+    // Copy digits in correct order
+    int index = 8;
+
+    while (digit_count > 0) {
+        text[index++] = digits[--digit_count];
+    }
+
+    text[index] = '\0';
+
+    graphics_draw_centered_text(ATTEMPT_TEXT_Y, text, color, ATTEMPT_TEXT_SCALE);
+}
+
 static void graphics_render_gameplay(const GameState *state) {
 
     const LevelTheme *theme = graphics_get_theme(state->active_level_index);
@@ -694,6 +768,7 @@ static void graphics_render_gameplay(const GameState *state) {
             theme
         );
     }
+    graphics_draw_attempt(state, theme);
 }
 
 // Draw rectangular UI panel with a colored border

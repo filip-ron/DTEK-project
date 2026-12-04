@@ -32,11 +32,7 @@ void level_reset_player(GameState *state, const Level *level) {
         return;
     }
 
-   player_init(
-    &state->player,
-    level->start_x,
-    level->start_y
-   );
+   player_init(&state->player, level->start_x, level->start_y);
 
    state->camera_x =
     state->player.x - PLAYER_SCREEN_X;
