@@ -111,5 +111,9 @@ int input_get_level_index(void) {
         index +=2;
     }
 
+    if (input_switch_on(SWITCH_LEVEL_BIT2)) {
+        index += 4;
+    }
+
     return index;
 }

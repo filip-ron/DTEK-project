@@ -945,7 +945,7 @@ static void graphics_render_gameplay(const GameState *state) {
         // Level selection
         graphics_draw_level_selection(state);
 
-        graphics_draw_centered_text(81, "SW0 / SW1 - SELECT LEVEL",COLOR_TEXT_CYAN, 1);
+        graphics_draw_centered_text(81, "SW0-2 - SELECT LEVEL",COLOR_TEXT_CYAN, 1);
 
         // Start button
         graphics_draw_panel(45, 91, 230, 30, COLOR_TEXT_GREEN, COLOR_UI_BUTTON);

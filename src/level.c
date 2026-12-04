@@ -4,13 +4,19 @@
 #include "../levels/level_01.h"
 #include "../levels/level_02.h"
 #include "../levels/level_03.h"
+#include "../levels/level_04.h"
+#include "../levels/level_05.h"
+#include "../levels/level_06.h"
 
 
 // Register level
 static const Level *levels[] = {
     &level_01,
     &level_02,
-    &level_03
+    &level_03,
+    &level_04,
+    &level_05,
+    &level_06
 };
 
 // Retrieve a level by its index

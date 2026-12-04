@@ -11,6 +11,7 @@
 #define SWITCH_START (1u << 6)
 #define SWITCH_LEVEL_BIT0 (1u << 0)
 #define SWITCH_LEVEL_BIT1 (1u << 1)
+#define SWITCH_LEVEL_BIT2 (1u << 2)
 
 // Initialize and update input states
 void input_init(void);

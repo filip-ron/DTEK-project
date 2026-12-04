@@ -37,6 +37,7 @@ int main(void) {
     // Test 2: Invalid level index
     assert(level_get(-1) == 0);
     assert(level_get(level_get_count()) == 0);
+    assert(level_get(7) == 0);
 
     printf("Test 2 passed: Invalid level index\n");
 
@@ -266,7 +267,7 @@ int main(void) {
     test_physics_reset();
 
     // Test 22: Level registration
-    assert(level_get_count() == 3);
+    assert(level_get_count() == 6);
 
     for (int i = 0; i < level_get_count(); i++) {
 
@@ -296,11 +297,12 @@ printf("Test 22 passed: Level registration\n");
 
 
     // Test 23: Increasing level lengths
-    assert(level_get(1)->finish_x >
-        level_get(0)->finish_x);
-
-    assert(level_get(2)->finish_x >
-        level_get(1)->finish_x);
+    for (int i = 1; i < level_get_count(); i++) {
+        const Level *previous = level_get(i - 1);
+        const Level *current = level_get(i);
+        assert(current->finish_x - current->start_x >
+               previous->finish_x - previous->start_x);
+    }
 
     printf("Test 23 passed: Increasing level lengths\n");
 

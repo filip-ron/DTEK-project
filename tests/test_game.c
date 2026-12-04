@@ -201,18 +201,18 @@ int main(void) {
     assert(state.active_level_index == 0);
 
     // Test 19: Unavailable level cannot start
-    // Index 3 is reserved as an invalid selection
+    // Index 6 is reserved as an invalid selection
     flick_switch(
         &state,
-        SWITCH_LEVEL_BIT0 |
+        SWITCH_LEVEL_BIT2 |
         SWITCH_LEVEL_BIT1
     );
 
-    assert(state.selected_level_index == 3);
+    assert(state.selected_level_index == 6);
 
     flick_switch(
         &state,
-        SWITCH_LEVEL_BIT0 |
+        SWITCH_LEVEL_BIT2 |
         SWITCH_LEVEL_BIT1 |
         SWITCH_START
     );
@@ -263,18 +263,20 @@ int main(void) {
     // Test 24: Invalid binary selection
     flick_switch(
         &state,
+        SWITCH_LEVEL_BIT2 |
         SWITCH_LEVEL_BIT0 |
         SWITCH_LEVEL_BIT1 |
         SWITCH_RESTART |
         SWITCH_MENU
     );
 
-    assert(state.selected_level_index == 3);
+    assert(state.selected_level_index == 7);
     assert(state.status == GAME_MENU);
 
     // Test 25: Cannot start invalid level
     flick_switch(
         &state,
+        SWITCH_LEVEL_BIT2 |
         SWITCH_LEVEL_BIT0 |
         SWITCH_LEVEL_BIT1 |
         SWITCH_RESTART |
@@ -380,7 +382,37 @@ game_update(&state, false);
 assert(state.status == GAME_WON);
 assert(level_get_progress(&state, third_level) == 100);
 
-    printf("All 31 game tests passed!\n");
+    // Test 32: Start, restart and finish each newly registered level.
+    for (int i = 3; i < 6; i++) {
+        uint32_t selection = 0;
+        if (i & 1) selection |= SWITCH_LEVEL_BIT0;
+        if (i & 2) selection |= SWITCH_LEVEL_BIT1;
+        if (i & 4) selection |= SWITCH_LEVEL_BIT2;
+        input_set_switches(selection);
+        input_init();
+        assert(game_init(&state));
+        assert(state.selected_level_index == i);
+        flick_switch(&state, selection | SWITCH_START);
+        const Level *new_level = level_get(i);
+        assert(new_level != NULL);
+        assert(state.status == GAME_RUNNING);
+        assert(state.active_level_index == i);
+        assert(state.spike_count == new_level->spike_count);
+        assert(state.block_count == new_level->block_count);
+        assert(state.player.x == new_level->start_x);
+        flick_switch(&state, SWITCH_START | SWITCH_RESTART);
+        assert(state.status == GAME_RUNNING);
+        assert(state.active_level_index == i);
+        assert(state.player.x == new_level->start_x);
+        state.spike_count = 0;
+        state.block_count = 0;
+        state.player.x = new_level->finish_x - 1;
+        game_update(&state, false);
+        assert(state.status == GAME_WON);
+        assert(level_get_progress(&state, new_level) == 100);
+    }
+
+    printf("All 32 game tests passed!\n");
 
     return 0;
 }

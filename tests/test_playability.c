@@ -141,7 +141,7 @@ int main(void) {
 
     int count = level_get_count();
 
-    assert(count > 0);
+    assert(count == 6);
 
     for (int i = 0; i < count; i++) {
 

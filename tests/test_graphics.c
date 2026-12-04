@@ -688,8 +688,9 @@ for (int index = 0; index < level_get_count(); index++) {
     assert(yellow_pixels > 0);
 }
 
-// Check unavailable level
-selection_state.selected_level_index = level_get_count();
+// Check both unavailable levels
+for (int invalid = 6; invalid <= 7; invalid++) {
+selection_state.selected_level_index = invalid;
 
 graphics_render(&selection_state);
 
@@ -707,6 +708,8 @@ for (int y = 65; y < 72; y++) {
 }
 
 assert(unavailable_pixels > 0);
+
+}
 
 printf("Tests 45 and 46 passed: Level selection rendering\n");
 
@@ -1514,7 +1517,20 @@ for (int y = 0; y < PLAYER_HEIGHT; y++) {
     }
 }
 printf("Test 71 passed: Half turn\n");
-printf("\nAll 71 graphics tests passed!\n");
+// Test 72: Finish markers for the three new levels.
+for (int i = 3; i < 6; i++) {
+    GameState new_finish = {0};
+    new_finish.status = GAME_RUNNING;
+    new_finish.active_level_index = i;
+    const Level *new_level = level_get(i);
+    assert(new_level != NULL);
+    new_finish.camera_x = new_level->finish_x - 240;
+    graphics_render(&new_finish);
+    assert(graphics_get_pixel(240, 2) == palettes[i][5]);
+    assert(graphics_get_pixel(240, GROUND_Y - 1) == COLOR_TEXT_WHITE);
+}
+printf("Test 72 passed: New level finish markers\n");
+printf("\nAll 72 graphics tests passed!\n");
 
 return 0;
 

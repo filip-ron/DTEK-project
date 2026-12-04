@@ -183,35 +183,21 @@ int main(void) {
     printf("Test 15 passed: Button initialization\n");
 
 
-// Test 16: Binary level selection
-input_set_switches(0);
-input_init();
-
-assert(input_get_level_index() == 0);
-
-input_set_switches(SWITCH_LEVEL_BIT0);
-input_update();
-
-assert(input_get_level_index() == 1);
-
-input_set_switches(SWITCH_LEVEL_BIT1);
-input_update();
-
-assert(input_get_level_index() == 2);
-
-input_set_switches(
-    SWITCH_LEVEL_BIT0 | SWITCH_LEVEL_BIT1
-);
-input_update();
-
-assert(input_get_level_index() == 3);
-
-printf("Test 16 passed: Binary level selection\n");
-
+// Test 16: All eight binary level selections
+for (int index = 0; index < 8; index++) {
+    uint32_t switches = 0;
+    if (index & 1) switches |= SWITCH_LEVEL_BIT0;
+    if (index & 2) switches |= SWITCH_LEVEL_BIT1;
+    if (index & 4) switches |= SWITCH_LEVEL_BIT2;
+    input_set_switches(switches);
+    input_update();
+    assert(input_get_level_index() == index);
+}
+printf("Test 16 passed: All eight binary selections\n");
 
 // Test 17: Independent level selection
 input_set_switches(
-    SWITCH_LEVEL_BIT0 |
+    SWITCH_LEVEL_BIT0 | SWITCH_LEVEL_BIT2 |
     SWITCH_START |
     SWITCH_PAUSE |
     SWITCH_RESTART |
@@ -220,7 +206,7 @@ input_set_switches(
 
 input_update();
 
-assert(input_get_level_index() == 1);
+assert(input_get_level_index() == 5);
 
 printf("Test 17 passed: Independent level selection\n");
 
