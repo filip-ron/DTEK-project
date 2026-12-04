@@ -4,7 +4,7 @@ A Geometry Dash inspired 2D platform game developed in C for the DTEK-V RISC-V p
 
 The player automatically moves through a scrolling level and must jump in order to avoid obstacles and onto platforms to reach the finish without colliding with any obstacles.
 
-## Feature
+## Features
 
 - Six playable levels in varying length with different obstacle layouts and themes.
 - Automatic horizontal movement, jumping and gravity.
