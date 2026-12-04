@@ -151,6 +151,17 @@ static const LevelTheme *graphics_get_theme(int level_index) {
     return &level_themes[level_index];
 }
 
+// Precomputed values of sin(2πi/48) * 1024
+static const int rotation_sin[PLAYER_ROTATION_STEPS] = {
+       0,  134,  265,  392,  512,  623,
+     724,  812,  887,  946,  989, 1015,
+    1024, 1015,  989,  946,  887,  812,
+     724,  623,  512,  392,  265,  134,
+       0, -134, -265, -392, -512, -623,
+    -724, -812, -887, -946, -989,-1015,
+   -1024,-1015, -989, -946, -887, -812,
+    -724, -623, -512, -392, -265, -134
+};
 
 #define FRAME_A_ADDRESS 0x08000000
 #define FRAME_B_ADDRESS 0x08012C00
@@ -529,6 +540,144 @@ static void graphics_draw_player(int x, int y, int width, int height) {
     graphics_draw_rect(x + width / 4, y + height * 13 / 20, width - 2 * (width / 4), height / 10, COLOR_PLAYER_FACE);
 }
 
+static uint8_t graphics_player_pixel(int x, int y, int width, int height) {
+
+    int border = PLAYER_BORDER_WIDTH;
+    int inset = border + PLAYER_INNER_BORDER_WIDTH;
+
+    // Outer border
+    if (x < border || x >= width - border || y < border || y >= height - border) {
+
+        return COLOR_PLAYER_BORDER;
+    }
+
+    // Inner border
+    if (x < inset || x >= width - inset || y < inset || y >= height - inset) {
+
+        return COLOR_PLAYER_INNER_BORDER;
+    }
+
+    // Small players have no facial features
+    if (width < 16 || height < 16) {
+        return COLOR_PLAYER;
+    }
+
+    int eye_width = width / 6;
+    int eye_height = height / 5;
+    int eye_y = height / 4;
+
+    int left_eye_x = width / 4;
+    int right_eye_x = width - width / 4 - eye_width;
+    
+    // Eyes
+    if (y >= eye_y && y < eye_y + eye_height) {
+
+        if((x >= left_eye_x && x < left_eye_x + eye_width) || (x >= right_eye_x && x < right_eye_x + eye_width)) {
+            
+            return COLOR_PLAYER_FACE;
+        }
+    }
+
+    // Mouth
+    int mouth_x = width / 4;
+    int mouth_y = height * 13 / 20;
+    int mouth_width = width - 2 * mouth_x;
+    int mouth_height = height / 10;
+
+    if (x >= mouth_x && x < mouth_x + mouth_width && y >= mouth_y && y < mouth_y + mouth_height) {
+        
+        return COLOR_PLAYER_FACE;
+    }
+
+    // Main player color
+    return COLOR_PLAYER;
+}
+
+static void graphics_draw_rotated_player(int x, int y, int width, int height, int rotation_step) {
+
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    // Normalize rotation
+    rotation_step %= PLAYER_ROTATION_STEPS;
+
+    if (rotation_step < 0) {
+        rotation_step += PLAYER_ROTATION_STEPS;
+    }
+
+    // Fast path: upright player
+    if (rotation_step == 0) {
+        
+        graphics_draw_player(x, y, width, height);
+        return;
+    }
+
+    // Fast path: upside-down player
+    if (rotation_step == PLAYER_ROTATION_HALF) {
+
+        for (int dy = 0; dy < height; dy++) {
+
+            for (int dx = 0; dx < width; dx++) {
+
+                uint8_t color = graphics_player_pixel(width - 1 - dx, height - 1 - dy, width, height);
+
+                graphics_draw_pixel(x + dx, y + dy, color);
+            }
+        }
+        return;
+    }
+
+    // Retrieve sine and cosine
+    int sin_a = rotation_sin[rotation_step];
+
+    int cos_a = rotation_sin[(rotation_step + PLAYER_ROTATION_QUARTER) % PLAYER_ROTATION_STEPS];
+
+    // Doubled coordinates preserves half-pixel precision
+    int center_x2 = 2 * x + width - 1;
+    int center_y2 = 2 * y + height - 1;
+
+    // Bounding area large enough for any rotation
+    int radius = (width + height + 1) / 2;
+
+    int center_x = x + width / 2;
+    int center_y = y + height / 2;
+
+    for (int dy = center_y - radius; dy < center_y + radius; dy++) {
+
+        for (int dx = center_x - radius; dx < center_x + radius; dx++) {
+
+            // Skip pixels outside the screen
+            if (dx < 0 || dx >= VGA_WIDTH || dy < 0 || dy >= VGA_HEIGHT) {
+                
+                continue;
+            }
+
+            // Destination relative to player center
+            int rel_x2 = 2 * dx - center_x2;
+            int rel_y2 = 2 * dy - center_y2;
+
+            // Inverse rotation into source coordinates
+            int source_x = rel_x2 * cos_a + rel_y2 * sin_a + width * PLAYER_ROTATION_SCALE;
+            int source_y = -rel_x2 * sin_a + rel_y2 * cos_a + height * PLAYER_ROTATION_SCALE;
+
+            // Rejects pixel outside original sprite
+            if (source_x < 0 || source_x >= 2 * width * PLAYER_ROTATION_SCALE || source_y < 0 || source_y >= 2 * height * PLAYER_ROTATION_SCALE) {
+
+                continue;
+            }
+
+            // Convert back to integer pixel coordinates
+            int sx = source_x / (2 * PLAYER_ROTATION_SCALE);
+            int sy = source_y / (2 * PLAYER_ROTATION_SCALE);
+
+            uint8_t color = graphics_player_pixel(sx, sy, width, height);
+
+            graphics_draw_pixel(dx, dy, color);
+        }
+    }
+}
+
 static void graphics_draw_background(int camera_x, const LevelTheme *theme) {
 
     graphics_clear(theme->background);
@@ -724,7 +873,7 @@ static void graphics_render_gameplay(const GameState *state) {
 
     int player_screen_x = state->player.x - state->camera_x;
 
-    graphics_draw_player(player_screen_x, state->player.y, state->player.width, state->player.height);
+    graphics_draw_rotated_player(player_screen_x, state->player.y, state->player.width, state->player.height, state->player.rotation_step);
 
 
     for(int i = 0; i < state->spike_count; i++) {

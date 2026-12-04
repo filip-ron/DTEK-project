@@ -1465,7 +1465,56 @@ for (int mode = 0; mode < 2; mode++) {
     }
 }
 printf("Test 67 passed: Attempt hidden outside gameplay\n");
-printf("\nAll 67 graphics tests passed!\n");
+// Test 68: A quarter turn rotates the entire sprite clockwise.
+GameState rotation_state = {0};
+rotation_state.status = GAME_RUNNING;
+rotation_state.active_level_index = -1;
+rotation_state.player.x = 50;
+rotation_state.player.y = 100;
+rotation_state.player.width = PLAYER_WIDTH;
+rotation_state.player.height = PLAYER_HEIGHT;
+uint8_t upright[PLAYER_HEIGHT][PLAYER_WIDTH];
+graphics_render(&rotation_state);
+for (int y = 0; y < PLAYER_HEIGHT; y++) {
+    for (int x = 0; x < PLAYER_WIDTH; x++) {
+        upright[y][x] = graphics_get_pixel(50 + x, 100 + y);
+    }
+}
+rotation_state.player.rotation_step = PLAYER_ROTATION_QUARTER;
+graphics_render(&rotation_state);
+for (int y = 0; y < PLAYER_HEIGHT; y++) {
+    for (int x = 0; x < PLAYER_WIDTH; x++) {
+        assert(graphics_get_pixel(50 + x, 100 + y) == upright[PLAYER_HEIGHT - 1 - x][y]);
+    }
+}
+printf("Test 68 passed: Clockwise quarter turn\n");
+
+// Test 69: A 45-degree rotation extends outside the original square.
+rotation_state.player.rotation_step = PLAYER_ROTATION_STEPS / 8;
+graphics_render(&rotation_state);
+assert(graphics_get_pixel(59, 97) == COLOR_PLAYER_BORDER);
+assert(graphics_get_pixel(50, 100) == expected_background(50, 100, 0));
+assert(graphics_get_pixel(59, 109) == COLOR_PLAYER);
+printf("Test 69 passed: Diagonal rotation and transparent corners\n");
+
+// Test 70: Rotated sprites clip at the screen boundary.
+rotation_state.player.x = -10;
+graphics_render(&rotation_state);
+assert(graphics_get_pixel(0, 109) == COLOR_PLAYER);
+assert(graphics_get_pixel(319, 109) == expected_background(319, 109, 0));
+printf("Test 70 passed: Rotated sprite clipping\n");
+// Test 71: Half turn flips both axes, including the face.
+rotation_state.player.x = 50;
+rotation_state.player.rotation_step = PLAYER_ROTATION_HALF;
+graphics_render(&rotation_state);
+for (int y = 0; y < PLAYER_HEIGHT; y++) {
+    for (int x = 0; x < PLAYER_WIDTH; x++) {
+        assert(graphics_get_pixel(50 + x, 100 + y) ==
+               upright[PLAYER_HEIGHT - 1 - y][PLAYER_WIDTH - 1 - x]);
+    }
+}
+printf("Test 71 passed: Half turn\n");
+printf("\nAll 71 graphics tests passed!\n");
 
 return 0;
 

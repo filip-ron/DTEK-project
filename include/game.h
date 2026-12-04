@@ -11,6 +11,8 @@ typedef struct {
     int height;
     int velocity_y;
     bool grounded;
+    int rotation_step;
+    int rotation_target;
 } Player;
 
 

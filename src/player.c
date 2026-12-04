@@ -12,6 +12,9 @@ void player_init(Player *player, int x, int y) {
 
     player->grounded = 
     (player->y + player->height == GROUND_Y);
+
+    player->rotation_step = 0;
+    player->rotation_target = 0;
 }
 
 void player_update(Player *player, bool jump) {

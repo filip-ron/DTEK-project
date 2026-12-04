@@ -89,6 +89,36 @@ void game_update_controls(GameState *state) {
 
 }
 
+static void game_update_rotation(Player *player, bool was_grounded) {
+
+    // Player has just initialized jump
+    if (was_grounded && !player->grounded) {
+        
+        player->rotation_target = (player->rotation_step + PLAYER_ROTATION_HALF) % PLAYER_ROTATION_STEPS;
+    }
+
+    // Player is airborne
+    if (!player->grounded) {
+
+        int remaining = (player->rotation_target - player->rotation_step + PLAYER_ROTATION_STEPS) % PLAYER_ROTATION_STEPS;
+
+        if (remaining > 0) {
+
+            int advance = PLAYER_ROTATION_SPEED;
+
+            if (advance > remaining) {
+                advance = remaining;
+            }
+
+            player->rotation_step = (player->rotation_step + advance) % PLAYER_ROTATION_STEPS;
+        }
+    } else {
+
+        // Complete the half-rotation upon landing
+        player->rotation_step = player->rotation_target;
+    }
+}
+
 // Update gameplay
     void game_update(GameState *state, bool jump) {
 
@@ -110,6 +140,7 @@ void game_update_controls(GameState *state) {
 
         // Save previous vertical positions
         int previous_y = state->player.y;
+        bool was_grounded = state->player.grounded;
 
         // Update movement and physics
         player_update(&state->player, jump);
@@ -125,6 +156,9 @@ void game_update_controls(GameState *state) {
             state->attempt_count++;
             return;
         }
+
+        // Update graphical rotation
+        game_update_rotation(&state->player, was_grounded);
 
         // Check level completion
         if (state->player.x >= level->finish_x) {
