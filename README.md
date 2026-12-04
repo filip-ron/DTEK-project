@@ -200,7 +200,7 @@ The levels feature different obstacle combinations, lengths, difficulty and colo
 
 ## Authors
 
-- Filip Rönströn
+- Filip Rönström
 - Edward Åsbrink
 
 
