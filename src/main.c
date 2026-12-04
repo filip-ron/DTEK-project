@@ -1,53 +1,87 @@
-
 #include <stdbool.h>
 #include "graphics.h"
 #include "game.h"
+#include "game_controller.h"
+#include "timer.h"
+#include "input.h"
+#include "level.h"
 
 void handle_exception(void) {
     while (1) {}
 }
 
-void handle_interrupt(void) {
-    while (1) {}
+void handle_interrupt(unsigned int cause) {
+
+    if (cause == TIMER_IRQ_CAUSE) {
+        timer_handle_interrupt();
+    }
+}
+
+// Render and display the current game state
+static void render_frame(const GameState *state) {
+    
+    graphics_render(state);
+
+    if (state->status == GAME_RUNNING || 
+        state->status == GAME_PAUSED || 
+        state->status == GAME_OVER || 
+        state->status == GAME_WON) {
+
+        const Level *level = level_get(state->active_level_index);
+        
+        int progress = level_get_progress(state, level);
+
+        graphics_draw_progress(progress);
+        }
+
+    graphics_swap_buffers();
 }
 
 int main(void) {
+    
     GameState state;
 
-    // Player
-    state.player.x = 50;
-    state.player.y = 180;
-    state.player.width = 20;
-    state.player.height = 20;
-
-    // Spike
-    state.spike_count = 1;
-    state.spikes[0].x = 180;
-    state.spikes[0].y = 175;
-    state.spikes[0].width = 30;
-    state.spikes[0].height = 25;
-    state.spikes[0].upside_down = false;
-
-    // Block
-    state.block_count = 1;
-    state.blocks[0].x = 240;
-    state.blocks[0].y = 170;
-    state.blocks[0].width = 30;
-    state.blocks[0].height = 30;
-
-    state.camera_x = 0;
-
-    // Initialize VGA graphics
+    // Initialize hardware
     graphics_init();
+    input_init();
 
-    // Render the test scene
-    graphics_render(&state);
+    if (!game_init(&state)) {
+        while(1){}
+    }
 
-    // Display the rendered frame
-    graphics_swap_buffers();
+    // Display initial menu
+    render_frame(&state);
 
-    // Keep the program running
-    while (1) {}
+    // Start game timer
+    timer_init();
+
+    while (1) {
+
+        // Wait for next game tick
+        if (!timer_consume_tick()) {
+            continue;
+        }
+
+        // Save the previous visual state
+        GameStatus previous_status = state.status;
+        int previous_selection = state.selected_level_index;
+
+        // Read input
+        input_update();
+
+        // Handle menu, restart and pause
+        game_update_controls(&state);
+
+        // Update gameplay
+        game_update(&state, input_jump_held());
+
+        // Render only when necessary
+        if (state.status == GAME_RUNNING ||
+            state.status != previous_status ||
+            state.selected_level_index != previous_selection) {
+                render_frame(&state);
+            }
+        }
 
     return 0;
 }
