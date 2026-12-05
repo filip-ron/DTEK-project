@@ -45,16 +45,43 @@ void print_dec(unsigned int x)
 /* Print a 64-bit unsigned integer in decimal format. */
 void print_dec64(uint64_t x)
 {
-    char digits[20];
-    int count = 0;
+    static const uint64_t powers[] = {
+        10000000000000000000ULL,
+        1000000000000000000ULL,
+        100000000000000000ULL,
+        10000000000000000ULL,
+        1000000000000000ULL,
+        100000000000000ULL,
+        10000000000000ULL,
+        1000000000000ULL,
+        100000000000ULL,
+        10000000000ULL,
+        1000000000ULL,
+        100000000ULL,
+        10000000ULL,
+        1000000ULL,
+        100000ULL,
+        10000ULL,
+        1000ULL,
+        100ULL,
+        10ULL,
+        1ULL
+    };
 
-    do {
-        digits[count++] = '0' + (x % 10);
-        x /= 10;
-    } while (x != 0);
+    int started = 0;
 
-    while (count > 0) {
-        printc(digits[--count]);
+    for (int i = 0; i < 20; i++) {
+        unsigned int digit = 0;
+
+        while (x >= powers[i]) {
+            x -= powers[i];
+            digit++;
+        }
+
+        if (digit != 0 || started || i == 19) {
+            printc('0' + digit);
+            started = 1;
+        }
     }
 }
 
@@ -73,8 +100,7 @@ void print_hex32 ( unsigned int x)
 }
 
 /* Memory initialization for bare-metal execution. */
-void *memset(void *ptr, int value, size_t count)
-{
+void *memset(void *ptr, int value, size_t count) {
     volatile unsigned char *p = ptr;
 
     while (count > 0) {
