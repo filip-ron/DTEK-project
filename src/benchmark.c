@@ -1,0 +1,94 @@
+#include "benchmark.h"
+#include "performance.h"
+#include "dtekv-lib.h"
+#include "game.h"
+#include "game_controller.h"
+#include "graphics.h"
+#include "level.h"
+#include "config.h"
+
+#define BENCHMARK_SAMPLES 100
+#define BENCHMARK_WARMUP 10
+
+#define BENCHMARK_LEVEL 0
+
+static bool benchmark_reset(GameState *state)
+{
+    const Level *level = level_get(BENCHMARK_LEVEL);
+
+    if (!level_load(state, level)) {
+        return false;
+    }
+
+    state->selected_level_index = BENCHMARK_LEVEL;
+    state->active_level_index = BENCHMARK_LEVEL;
+    state->status = GAME_RUNNING;
+
+    state->attempt_count = 1;
+    state->attempt_ticks = 0;
+
+    return true;
+}
+
+static bool benchmark_jump(int frame)
+{
+    return (frame % 40) == 20;
+}
+
+static void benchmark_logic(void)
+{
+    GameState state;
+    PerformanceTotals totals = {0};
+
+    PerformanceCounters before;
+    PerformanceCounters after;
+    PerformanceCounters sample;
+
+    if (!benchmark_reset(&state)) {
+        print("Benchmark initialization failed\n");
+        return;
+    }
+
+    for (int i = 0;
+         i < BENCHMARK_WARMUP + BENCHMARK_SAMPLES;
+         i++) {
+
+        // Ensure every update starts in a running state.
+        if (state.status != GAME_RUNNING) {
+            if (!benchmark_reset(&state)) {
+                print("Benchmark reset failed\n");
+                return;
+            }
+        }
+
+        bool jump = benchmark_jump(i);
+
+        // Warmup updates are not measured.
+        if (i < BENCHMARK_WARMUP) {
+            game_update(&state, jump);
+            continue;
+        }
+
+        // Measure gameplay logic only.
+        performance_read(&before);
+
+        game_update(&state, jump);
+
+        performance_read(&after);
+
+        performance_diff(&before, &after, &sample);
+        performance_accumulate(&totals, &sample);
+    }
+
+    print("\nExperiment A: Game logic and physics\n");
+    performance_print_totals(&totals);
+}
+
+void benchmark_run(void)
+{
+    print("\nStarting performance benchmark\n");
+
+    benchmark_logic();
+
+    print("\nBenchmark complete\n");
+}

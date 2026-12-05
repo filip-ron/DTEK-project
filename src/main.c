@@ -15,6 +15,7 @@
 #include "level.h"
 #include "performance.h"
 #include "dtekv-lib.h"
+#include "benchmark.h"
 
 // Halt execution if a processor exception occurs.
 void handle_exception(void) {
@@ -53,31 +54,16 @@ static void render_frame(const GameState *state) {
     graphics_swap_buffers();
 }
 
-static void performance_totals_test(void)
-{
-    PerformanceTotals totals = {0};
-
-    PerformanceCounters sample = {0};
-
-    sample.cycles = 3000000000U;
-    sample.instructions = 2000000000U;
-    sample.memory_instructions = 1000000000U;
-    sample.icache_misses = 100;
-    sample.dcache_misses = 200;
-    sample.icache_stalls = 300;
-    sample.dcache_stalls = 400;
-    sample.hazard_stalls = 500;
-    sample.alu_stalls = 600;
-
-    performance_accumulate(&totals, &sample);
-    performance_accumulate(&totals, &sample);
-
-    performance_print_totals(&totals);
-}
+#define BENCHMARK_MODE 1
 
 int main(void) {
 
-    performance_totals_test();
+    #if BENCHMARK_MODE
+    benchmark_run();
+
+    while (1) {
+    }
+#endif
 
     GameState state;
 
