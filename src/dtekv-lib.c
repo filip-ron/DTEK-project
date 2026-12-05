@@ -41,6 +41,22 @@ void print_dec(unsigned int x)
 	printc(48);
 }
 
+/* Print a 64-bit unsigned integer in decimal format. */
+void print_dec64(uint64_t x)
+{
+    char digits[20];
+    int count = 0;
+
+    do {
+        digits[count++] = '0' + (x % 10);
+        x /= 10;
+    } while (x != 0);
+
+    while (count > 0) {
+        printc(digits[--count]);
+    }
+}
+
 void print_hex32 ( unsigned int x)
 {
   printc('0');

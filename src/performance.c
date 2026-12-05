@@ -81,3 +81,59 @@ void performance_print(const PerformanceCounters *counters) {
 
     print("\n--------------------------------\n");
 }
+
+void performance_accumulate(PerformanceTotals *totals,
+                            const PerformanceCounters *sample)
+{
+    totals->cycles += sample->cycles;
+    totals->instructions += sample->instructions;
+    totals->memory_instructions += sample->memory_instructions;
+
+    totals->icache_misses += sample->icache_misses;
+    totals->dcache_misses += sample->dcache_misses;
+
+    totals->icache_stalls += sample->icache_stalls;
+    totals->dcache_stalls += sample->dcache_stalls;
+
+    totals->hazard_stalls += sample->hazard_stalls;
+    totals->alu_stalls += sample->alu_stalls;
+
+    totals->samples++;
+}
+
+void performance_print_totals(const PerformanceTotals *totals)
+{
+    print("\n--- Accumulated performance measurements ---\n");
+
+    print("Samples: ");
+    print_dec(totals->samples);
+
+    print("\nTotal clock cycles: ");
+    print_dec64(totals->cycles);
+
+    print("\nTotal retired instructions: ");
+    print_dec64(totals->instructions);
+
+    print("\nTotal memory instructions: ");
+    print_dec64(totals->memory_instructions);
+
+    print("\nTotal I-cache misses: ");
+    print_dec64(totals->icache_misses);
+
+    print("\nTotal D-cache misses: ");
+    print_dec64(totals->dcache_misses);
+
+    print("\nTotal I-cache stalls: ");
+    print_dec64(totals->icache_stalls);
+
+    print("\nTotal D-cache stalls: ");
+    print_dec64(totals->dcache_stalls);
+
+    print("\nTotal data hazard stalls: ");
+    print_dec64(totals->hazard_stalls);
+
+    print("\nTotal ALU stalls: ");
+    print_dec64(totals->alu_stalls);
+
+    print("\n------------------------------------------\n");
+}
