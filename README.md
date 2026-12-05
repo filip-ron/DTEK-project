@@ -51,7 +51,7 @@ Levels are selected using the binary value represented by switches SW0, SW1 and 
 
 - DTEK-V board.
 - VGA-compatible display or VGA-to-HDMI converter.
-- RISC-V cross-compilation toolchain (`riscv32-unkown-elf-`).
+- RISC-V cross-compilation toolchain (`riscv32-unknown-elf-`).
 - DTEK-V development tools (`dtekv-run`).
 - GNU Make.
 
