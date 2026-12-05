@@ -37,4 +37,5 @@ void performance_print(const PerformanceCounters *counters);
 void performance_accumulate(PerformanceTotals *totals, const PerformanceCounters *sample);
 
 void performance_print_totals(const PerformanceTotals *totals);
+
 #endif
