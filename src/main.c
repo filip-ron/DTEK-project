@@ -35,22 +35,9 @@ void handle_interrupt(unsigned int cause) {
  * adds the progress indicator when a level is active,
  * and presents the completed frame.
  */
-static void render_frame(const GameState *state) {
-    
-    graphics_render(state);
-
-    // Display level progress in all gameplay-related states,
-    // but not in the main menu.
-    if (state->status != GAME_MENU) {
-
-        const Level *level = level_get(state->active_level_index);
-        
-        int progress = level_get_progress(state, level);
-
-        graphics_draw_progress(progress);
-        }
-
-    // Present the completed frame using double buffering.
+static void render_frame(const GameState *state)
+{
+    graphics_draw_frame(state);
     graphics_swap_buffers();
 }
 

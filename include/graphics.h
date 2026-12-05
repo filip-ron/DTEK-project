@@ -32,5 +32,6 @@ void graphics_draw_centered_text(int y, const char *text, uint8_t color, int sca
 // Game rendering
 void graphics_draw_progress(int percentage);
 void graphics_render(const GameState *state);
+void graphics_draw_frame(const GameState *state);
 
 #endif

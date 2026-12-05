@@ -1113,3 +1113,20 @@ static void graphics_render_gameplay(const GameState *state) {
 
         }
     }
+
+    /*
+ * Draws a complete frame into the back buffer,
+ * without presenting it to the display.
+ */
+void graphics_draw_frame(const GameState *state)
+{
+    graphics_render(state);
+
+    if (state->status != GAME_MENU) {
+        const Level *level = level_get(state->active_level_index);
+
+        int progress = level_get_progress(state, level);
+
+        graphics_draw_progress(progress);
+    }
+}
