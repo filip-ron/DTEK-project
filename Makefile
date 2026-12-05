@@ -44,6 +44,6 @@ main.bin: main.elf
 	$(OBJDUMP) -D $< > $<.txt
 
 clean:
-	rm -f *.o *.elf *.bin *.txt
+	rm -f *.o *.elf *.bin *.txt *.elf.txt
 
 

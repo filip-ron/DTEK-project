@@ -13,6 +13,7 @@
 #include "timer.h"
 #include "input.h"
 #include "level.h"
+#include "dtekv-lib.h"
 
 // Halt execution if a processor exception occurs.
 void handle_exception(void) {
@@ -52,6 +53,16 @@ static void render_frame(const GameState *state) {
 }
 
 int main(void) {
+
+    print("\nPerformance analysis test\n");
+
+    print("Decimal: ");
+    print_dec(123456);
+    print("\n");
+
+    print("Hexadecimal: ");
+    print_hex32(123456);
+    print("\n");
     
     GameState state;
 
