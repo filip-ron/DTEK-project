@@ -84,10 +84,38 @@ static void benchmark_logic(void)
     performance_print_totals(&totals);
 }
 
+static void benchmark_overhead(void)
+{
+    PerformanceTotals totals = {0};
+
+    PerformanceCounters before;
+    PerformanceCounters after;
+    PerformanceCounters sample;
+
+    for (int i = 0;
+         i < BENCHMARK_WARMUP + BENCHMARK_SAMPLES;
+         i++) {
+
+        performance_read(&before);
+        performance_read(&after);
+
+        if (i < BENCHMARK_WARMUP) {
+            continue;
+        }
+
+        performance_diff(&before, &after, &sample);
+        performance_accumulate(&totals, &sample);
+    }
+
+    print("\nMeasurement overhead benchmark\n");
+    performance_print_totals(&totals);
+}
+
 void benchmark_run(void)
 {
     print("\nStarting performance benchmark\n");
 
+    benchmark_overhead();
     benchmark_logic();
 
     print("\nBenchmark complete\n");
