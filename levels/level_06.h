@@ -1,8 +1,15 @@
+/*
+ * level_06.h
+ * Authors: Filip Rönström and Edward Åsbrink
+ *
+ * Obstacle layout and configuration for level 6.
+ */
 #ifndef LEVEL_06_H
 #define LEVEL_06_H
 
 #include "level.h"
 
+// Spike positions, dimensions and orientations in world coordinates.
 static const Spike level_06_spikes[] = {
     {.x = 250, .y = 178, .height = 22, .width = 22, .upside_down = false},
     {.x = 272, .y = 178, .height = 22, .width = 22, .upside_down = false},
@@ -106,6 +113,7 @@ static const Spike level_06_spikes[] = {
     {.x = 10294, .y = 178, .height = 22, .width = 22, .upside_down = false},
 };
 
+// Block positions and dimensions in world coordinates.
 static const Block level_06_blocks[] = {
     {.x = 390, .y = 170, .height = 30, .width = 40},
     {.x = 430, .y = 155, .height = 45, .width = 44},
@@ -161,6 +169,7 @@ static const Block level_06_blocks[] = {
     {.x = 10430, .y = 150, .height = 50, .width = 44},
 };
 
+// Level configuration with automatically calculated obstacle counts.
 static const Level level_06 = {
     .spikes = level_06_spikes,
     .spike_count = sizeof(level_06_spikes) / sizeof(level_06_spikes[0]),

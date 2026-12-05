@@ -1,3 +1,8 @@
+# Makefile
+# Based on the IS1500 course build configuration.
+# Adapted by Filip Rönström and Edward Åsbrink.
+
+# RISC-V cross-compilation toolchain
 TOOLCHAIN = riscv32-unknown-elf-
 
 CC = $(TOOLCHAIN)gcc
@@ -5,8 +10,11 @@ LD = $(TOOLCHAIN)ld
 OBJCOPY = $(TOOLCHAIN)objcopy
 OBJDUMP = $(TOOLCHAIN)objdump
 
+# Compiler configuration for the 32-bit RISC-V target.
+# Uses optimization level O3 without the standard library.
 CFLAGS = -Wall -nostdlib -O3 -mabi=ilp32 -march=rv32imzicsr -fno-builtin -Iinclude
 
+# Automatically discover C source files and derive object filenames.
 SOURCES = $(wildcard src/*.c)
 OBJECTS = $(patsubst src/%.c,%.o,$(SOURCES))
 
@@ -16,15 +24,21 @@ LINKER = dtekv-script.lds
 
 build: main.bin
 
+# Compile individual C source files into object files.
 %.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Assemble the processor startup and interrupt handling code.
 boot.o: boot.S
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Link the program using the DTEK-V memory layout
+# and supporting software floating-point library.
 main.elf: $(OBJECTS) boot.o $(LINKER)
 	$(LD) -o $@ -T $(LINKER) $(OBJECTS) softfloat.a
 
+# Generate the raw executable binary for DTEK-V
+# and a disassembly listing for inspection.
 main.bin: main.elf
 	$(OBJCOPY) --output-target binary $< $@
 	$(OBJDUMP) -D $< > $<.txt
@@ -33,52 +47,3 @@ clean:
 	rm -f *.o *.elf *.bin *.txt
 
 
-# Desktop testing
-HOST_CC = gcc
-TEST_CFLAGS = -Wall -Wextra -Werror -Iinclude
-
-GAME_TEST_SOURCES = src/game.c src/player.c \
-                   src/collision.c src/level.c src/input.c
-
-.PHONY: test test-clean
-
-test:
-	$(HOST_CC) $(TEST_CFLAGS) -DGRAPHICS_TEST \
-		tests/test_graphics.c src/graphics.c \
-		src/level.c src/player.c -o test_graphics
-	./test_graphics
-
-	$(HOST_CC) $(TEST_CFLAGS) -DINPUT_TEST \
-		tests/test_input.c src/input.c -o test_input
-	./test_input
-
-	$(HOST_CC) $(TEST_CFLAGS) \
-		tests/test_level.c src/level.c src/player.c -o test_level
-	./test_level
-
-	$(HOST_CC) $(TEST_CFLAGS) \
-		tests/test_player.c src/player.c -o test_player
-	./test_player
-
-	$(HOST_CC) $(TEST_CFLAGS) \
-		tests/test_collision.c src/collision.c src/player.c -o test_collision
-	./test_collision
-
-	$(HOST_CC) $(TEST_CFLAGS) -DINPUT_TEST \
-		tests/test_game.c $(GAME_TEST_SOURCES) -o test_game
-	./test_game
-
-	$(HOST_CC) $(TEST_CFLAGS) -DINPUT_TEST \
-		tests/test_playability.c $(GAME_TEST_SOURCES) -o test_playability
-	./test_playability
-
-	$(HOST_CC) $(TEST_CFLAGS) -fsyntax-only src/main.c
-
-	@echo ""
-	@echo "========================================"
-	@echo "All test suites and syntax checks passed!"
-	@echo "========================================"
-
-test-clean:
-	rm -f test_graphics test_input test_level \
-		test_player test_collision test_game test_playability

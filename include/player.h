@@ -1,3 +1,10 @@
+/*
+ * player.h
+ * Author: Edward Åsbrink
+ *
+ * Public interface for player initialization and movement.
+ */
+
 #ifndef PLAYER_H
 #define PLAYER_H
 

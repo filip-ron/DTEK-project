@@ -1,8 +1,15 @@
+/*
+ * level_04.h
+ * Authors: Filip Rönström and Edward Åsbrink
+ *
+ * Obstacle layout and configuration for level 4.
+ */
 #ifndef LEVEL_04_H
 #define LEVEL_04_H
 
 #include "level.h"
 
+// Spike positions, dimensions and orientations in world coordinates.
 static const Spike level_04_spikes[] = {
     {.x = 250, .y = 180, .height = 20, .width = 20, .upside_down = false},
     {.x = 270, .y = 180, .height = 20, .width = 20, .upside_down = false},
@@ -69,6 +76,7 @@ static const Spike level_04_spikes[] = {
     {.x = 7890, .y = 180, .height = 20, .width = 20, .upside_down = false},
 };
 
+// Block positions and dimensions in world coordinates.
 static const Block level_04_blocks[] = {
     {.x = 390, .y = 165, .height = 35, .width = 40},
     {.x = 430, .y = 150, .height = 50, .width = 44},
@@ -102,6 +110,7 @@ static const Block level_04_blocks[] = {
     {.x = 7990, .y = 160, .height = 40, .width = 40},
 };
 
+// Level configuration with automatically calculated obstacle counts.
 static const Level level_04 = {
     .spikes = level_04_spikes,
     .spike_count = sizeof(level_04_spikes) / sizeof(level_04_spikes[0]),

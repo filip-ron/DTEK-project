@@ -1,3 +1,11 @@
+/*
+ * level.c
+ * Authors: Filip Rönström and Edward Åsbrink
+ *
+ * Handles level registration, validation, loading,
+ * player resetting and progress calculation.
+ */
+
 #include "level.h"
 #include "player.h"
 
@@ -9,7 +17,7 @@
 #include "../levels/level_06.h"
 
 
-// Register level
+// Registry of available levels, ordered by their selection index.
 static const Level *levels[] = {
     &level_01,
     &level_02,
@@ -27,7 +35,7 @@ const Level *level_get(int index) {
     return levels[index];
 }
 
-// Number of available levels
+// Calculate the number of registered levels from the array size.
 int level_get_count(void) {
     return sizeof(levels) / sizeof(levels[0]);
 }
@@ -44,21 +52,26 @@ void level_reset_player(GameState *state, const Level *level) {
     state->player.x - PLAYER_SCREEN_X;
 }
 
-// Load level data into GameState
+/*
+ * Validates a level definition before copying its obstacle
+ * data into the runtime game state.
+ * Resets the player and camera after successful loading.
+ * Returns false if the level definition is invalid.
+ */
 bool level_load(GameState *state, const Level *level) {
     if (state == 0 || level == 0) {
         return false;
     }
 
-    // Validate obstacle counts
+    // Ensure obstacle counts fit within the GameState arrays.
     if (level->spike_count < 0 ||
         level->spike_count > MAX_SPIKES ||
         level->block_count < 0 ||
         level->block_count > MAX_BLOCKS) {
             return false;
         }
-    
-    // Validate obstacle arrays
+
+    // Ensure obstacle arrays exist when their counts are nonzero.
     if ((level->spike_count > 0 && level->spikes == 0) ||
         (level->block_count > 0 && level->blocks == 0)) {
             return false;
@@ -88,7 +101,11 @@ bool level_load(GameState *state, const Level *level) {
     return true;
 }
 
-// Caluclate current level progress
+/*
+ * Calculates level completion as an integer percentage.
+ * Progress is measured relative to the level's starting
+ * position and limited to the range 0-100.
+ */
 int level_get_progress(const GameState *state, const Level *level) {
     if (state == 0 || level == 0) {
         return 0;
@@ -109,5 +126,6 @@ int level_get_progress(const GameState *state, const Level *level) {
     int distance_travelled = state->player.x - level->start_x;
     int total_distance = level->finish_x - level->start_x;
 
+    // Multiply before dividing to preserve precision in integer arithmetic.
     return (distance_travelled * 100) / total_distance;
 }

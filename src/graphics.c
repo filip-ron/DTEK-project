@@ -1,9 +1,19 @@
+/*
+ * graphics.c
+ * Author: Filip Rönström
+ *
+ * Implements VGA graphics using double buffering and RGB332
+ * color encoding. Handles drawing primitives, text rendering,
+ * level themes, player animation and the graphical user interface.
+ */
+
 #include "graphics.h"
 #include "config.h"
 #include "font.h"
 #include "level.h"
 #include <stdlib.h>
 
+// Defines the RGB332 color palatte used to render a specific level
 typedef struct {
     uint8_t background;
     uint8_t background_grid;
@@ -140,6 +150,7 @@ static const LevelTheme level_themes[] = {
     }
 };
 
+// Fall back to the default blue theme if the index is invalid
 static const LevelTheme *graphics_get_theme(int level_index) {
     
     int theme_count = sizeof(level_themes) / sizeof(level_themes[0]);
@@ -151,7 +162,12 @@ static const LevelTheme *graphics_get_theme(int level_index) {
     return &level_themes[level_index];
 }
 
-// Precomputed values of sin(2πi/48) * 1024
+/*
+ * Precomputed values of sin(2*π*i/48), scaled by 1024.
+ * Each entry represents a rotation step of 7.5 degrees.
+ * Fixed-point arithmetic avoids runtime floating-point
+ * trigonometric calculations.
+ */
 static const int rotation_sin[PLAYER_ROTATION_STEPS] = {
        0,  134,  265,  392,  512,  623,
      724,  812,  887,  946,  989, 1015,
@@ -163,9 +179,11 @@ static const int rotation_sin[PLAYER_ROTATION_STEPS] = {
     -724, -623, -512, -392, -265, -134
 };
 
+// Two 320x240 framebuffers, using one byte per pixel (RGB332).
 #define FRAME_A_ADDRESS 0x08000000
 #define FRAME_B_ADDRESS 0x08012C00
 
+// Memory-mapped VGA DMA controller and register indices.
 #define VGA_DMA_ADDRESS 0x04000100
 
 #define VGA_BUFFER_REG 0
@@ -173,14 +191,9 @@ static const int rotation_sin[PLAYER_ROTATION_STEPS] = {
 #define VGA_RESOLUTION_REG 2
 #define VGA_STATUS_REG 3
 
-
-#ifdef GRAPHICS_TEST
-static uint8_t test_buffer[VGA_WIDTH * VGA_HEIGHT];
-static volatile uint8_t *draw_buffer = test_buffer;
-#else 
 static volatile uint8_t *draw_buffer;
 static volatile uint32_t *vga_control = (volatile uint32_t *) VGA_DMA_ADDRESS;
-#endif
+
 
 
 
@@ -191,17 +204,6 @@ void graphics_draw_pixel(int x, int y, uint8_t color) {
 
     draw_buffer[y * VGA_WIDTH + x] = color;
 }
-
-
-#ifdef GRAPHICS_TEST
-uint8_t graphics_get_pixel(int x, int y) {
-    if (x < 0 || x >= VGA_WIDTH || y < 0 || y >= VGA_HEIGHT) {
-        return 0;
-    }
-
-    return draw_buffer[y * VGA_WIDTH + x];
-}
-#endif
 
 void graphics_clear(uint8_t color) {
     for(int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
@@ -214,24 +216,25 @@ void graphics_draw_rect(int x, int y, int width, int height, uint8_t color) {
         return;
     }
 
-    //Calculate rectangle boundaries
+    // Calculate rectangle boundaries
     int x_start = x;
     int y_start = y;
     int x_end = x + width;
     int y_end = y + height;
 
-    //Clip to screen boundaries
+    // Clip to screen boundaries
     if(x_start < 0) x_start = 0;
     if(y_start < 0) y_start = 0;
     if(x_end > VGA_WIDTH) x_end = VGA_WIDTH;
     if(y_end > VGA_HEIGHT) y_end = VGA_HEIGHT;
 
-    //Rectangle is completely outside the screen
+    // Rectangle is completely outside the screen
     if((x_start >= x_end) ||(y_start >= y_end)) {
         return;
     }
 
-    //Draw directly into framebuffer
+    // Write directly into framebuffer after clipping
+    // Avoiding repeated bounds checks for individual pixels
     for( int py = y_start; py < y_end; py++) {
         int row_offset = py * VGA_WIDTH;
 
@@ -259,7 +262,11 @@ static void graphics_draw_horizontal_line(int x, int y, int width, uint8_t color
         draw_buffer[row_offset + px] = color;
     }
 }
-
+/*
+ * Draws an isosceles triangle using horizontal scanlines.
+ * Each row increases in width linearly from the tip to the base.
+ * Reversing the row progression produces an upside-down triangle.
+ */
 void graphics_draw_triangle(int x, int y, int width, int height, uint8_t color, bool upside_down) {
     if(width <= 0 || height <= 0) {
         return;
@@ -270,11 +277,13 @@ void graphics_draw_triangle(int x, int y, int width, int height, uint8_t color, 
         return;
     }
 
+    // Determine the distance from the tip based on orientation.
     for(int dy = 0; dy < height; dy++){
         int distance_from_tip = upside_down
             ? height - 1 - dy
             : dy;
 
+        // Interpolate the row width and center it horizontally.
         int rowWidth = 1 +  (((width - 1) * distance_from_tip) / (height - 1));
         int offsetX = (width - rowWidth) / 2;
 
@@ -332,7 +341,13 @@ switch (character) {
 
 }
 
+/*
+ * Renders a character from its 5x7 bitmap representation.
+ * Each set bit is drawn as a scale-by-scale rectangle,
+ * allowing text to be enlarged without floating-point operations.
+ */
 void graphics_draw_char(int x, int y, char character, uint8_t color, int scale) {
+    
     if (scale <= 0) {
         return;
     }
@@ -342,6 +357,7 @@ void graphics_draw_char(int x, int y, char character, uint8_t color, int scale) 
     for (int row = 0; row < FONT_HEIGHT; row++) {
         for (int col = 0; col < FONT_WIDTH; col++) {
 
+            // Read the current row from the most significant glyph bit.
             uint8_t mask = 1u << (FONT_WIDTH - 1 - col);
 
             if (glyph[row] & mask) {
@@ -384,6 +400,7 @@ int graphics_text_width(const char *text, int scale) {
         return 0;
     }
 
+    // Include spacing between characters, but not after the last one.
     return (length * FONT_WIDTH + (length - 1) * FONT_SPACEING) * scale;
 }
 
@@ -424,7 +441,8 @@ void graphics_draw_progress(int percentage) {
     // Filled portion
     graphics_draw_rect(PROGRESS_BAR_X + PROGRESS_BAR_BORDER, PROGRESS_BAR_Y + PROGRESS_BAR_BORDER, fill_width, inner_height, COLOR_PROGRESS_FILL);
 
-    // Convert percentage into string
+    // Convert the percentage to text without using sprintf,
+    // since the application is built without the standard C library.
     char text[5];
     int index = 0;
 
@@ -446,22 +464,30 @@ void graphics_draw_progress(int percentage) {
     graphics_draw_text(PROGRESS_BAR_X + PROGRESS_BAR_WIDTH + 8, PROGRESS_BAR_Y + 1,text, COLOR_TEXT_WHITE,1);
 }
 
+/*
+ * Initializes double buffering by assigning one framebuffer
+ * to the display controller and the other to the renderer.
+ */
 void graphics_init(void) {
-#ifdef GRAPHICS_TEST
-    draw_buffer = test_buffer;
-#else
-    
+
+    // Set framebuffer A as the initial displayed buffer
     vga_control[VGA_BACKBUFFER_REG] = FRAME_A_ADDRESS;
     vga_control[VGA_BUFFER_REG] = 0;
 
+    // Wait until the controller has completed the swap
     while(vga_control[VGA_STATUS_REG] & 1) {}
 
+    // Use framebuffer B for drawing the next frame
     vga_control[VGA_BACKBUFFER_REG] = FRAME_B_ADDRESS;
     draw_buffer = (volatile uint8_t *) FRAME_B_ADDRESS;
-#endif
 
 }
 
+/*
+ * Requests a framebuffer swap and waits for completion.
+ * The previously displayed buffer becomes the new drawing buffer.
+ * This prevents drawing directly into the displayed frame.
+ */
 void graphics_swap_buffers(void) {
 #ifndef GRAPHICS_TEST    
     vga_control[VGA_BUFFER_REG] = 0;
@@ -489,7 +515,8 @@ static void graphics_draw_block(int x, int y, int width, int height, const Level
     // Block interior
     graphics_draw_rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset, theme->block);
 
-    // Draw diagonal decorative pattern
+    // Generate a repeating diagonal pattern using local pixel
+    // coordinates, without storing a separate block texture.
     for (int dy = inset + 1; dy < height - inset - 1; dy++) {
 
         for (int dx = inset + 1; dx < width - inset - 1; dx++) {
@@ -540,6 +567,12 @@ static void graphics_draw_player(int x, int y, int width, int height) {
     graphics_draw_rect(x + width / 4, y + height * 13 / 20, width - 2 * (width / 4), height / 10, COLOR_PLAYER_FACE);
 }
 
+
+/*
+ * Returns the color of a pixel in the unrotated player sprite.
+ * Used by the rotation renderer to sample the original sprite
+ * without allocating a separate sprite buffer.
+ */
 static uint8_t graphics_player_pixel(int x, int y, int width, int height) {
 
     int border = PLAYER_BORDER_WIDTH;
@@ -593,6 +626,18 @@ static uint8_t graphics_player_pixel(int x, int y, int width, int height) {
     return COLOR_PLAYER;
 }
 
+
+/*
+ * Rotates the player sprite around its center using inverse
+ * rotation and fixed-point arithmetic.
+ *
+ * Each destination pixel is mapped back to the original sprite.
+ * This avoids gaps that could occur with forward pixel mapping.
+ * Rotation affects only the visual appearance, not the hitbox.
+ *
+ * Special cases for 0 and 180 degrees avoid unnecessary
+ * rotation calculations.
+ */
 static void graphics_draw_rotated_player(int x, int y, int width, int height, int rotation_step) {
 
     if (width <= 0 || height <= 0) {
@@ -629,11 +674,13 @@ static void graphics_draw_rotated_player(int x, int y, int width, int height, in
     }
 
     // Retrieve sine and cosine
+    // Cosine is obtained by shifting the sine table by 90 degrees.
     int sin_a = rotation_sin[rotation_step];
 
     int cos_a = rotation_sin[(rotation_step + PLAYER_ROTATION_QUARTER) % PLAYER_ROTATION_STEPS];
 
-    // Doubled coordinates preserves half-pixel precision
+    // Doubled coordinates preserves half-pixel centers
+    // accurately using integer arithmetic
     int center_x2 = 2 * x + width - 1;
     int center_y2 = 2 * y + height - 1;
 
@@ -653,11 +700,13 @@ static void graphics_draw_rotated_player(int x, int y, int width, int height, in
                 continue;
             }
 
-            // Destination relative to player center
+            // Express the destination pixel relative to the player
+            // center, using doubled coordinates for half-pixel precision
             int rel_x2 = 2 * dx - center_x2;
             int rel_y2 = 2 * dy - center_y2;
 
-            // Inverse rotation into source coordinates
+            // Apply the inverse rotation matrix and translate the result
+            // into the original sprite's local coordinate system.
             int source_x = rel_x2 * cos_a + rel_y2 * sin_a + width * PLAYER_ROTATION_SCALE;
             int source_y = -rel_x2 * sin_a + rel_y2 * cos_a + height * PLAYER_ROTATION_SCALE;
 
@@ -667,7 +716,8 @@ static void graphics_draw_rotated_player(int x, int y, int width, int height, in
                 continue;
             }
 
-            // Convert back to integer pixel coordinates
+            // Remove both the coordinate doubling and fixed-point scaling
+            // to obtain the orginial spirte's integer pixel coordinates.
             int sx = source_x / (2 * PLAYER_ROTATION_SCALE);
             int sy = source_y / (2 * PLAYER_ROTATION_SCALE);
 
@@ -678,10 +728,15 @@ static void graphics_draw_rotated_player(int x, int y, int width, int height, in
     }
 }
 
+/*
+ * Draws a repeating background grid that moves more slowly
+ * than the camera, creating a parallax depth effect.
+ */
 static void graphics_draw_background(int camera_x, const LevelTheme *theme) {
 
     graphics_clear(theme->background);
 
+    // Wrap the reduced camera offset within one grid interval.
     int offset = (camera_x / BACKGROUND_PARALLAX_DIVISOR) % BACKGROUND_GRID_SPACING;
 
     // Handle negative camera positions
@@ -700,6 +755,10 @@ static void graphics_draw_background(int camera_x, const LevelTheme *theme) {
     }
 }
 
+/*
+ * Draws a repeating ground texture that scrolls with the camera.
+ * Modulo arithmetic allows the tile pattern to repeat indefinitely.
+ */
 static void graphics_draw_ground(int camera_x, const LevelTheme *theme) {
 
     // Base ground surface
@@ -739,6 +798,8 @@ static void graphics_draw_ground(int camera_x, const LevelTheme *theme) {
 
 }
 
+// Renders the finish marker at the level's finish position
+// using camera-relative screen coordinates.
 static void graphics_draw_finish(const GameState *state, const LevelTheme *theme) {
 
     const Level *level = level_get(state->active_level_index);
@@ -787,6 +848,11 @@ static void graphics_draw_finish(const GameState *state, const LevelTheme *theme
     graphics_draw_text(screen_x - text_width / 2, pole_y - 15, "FINISH", COLOR_FINISH_WHITE, 1);
 }
 
+/*
+ * Linearly interpolates between two RGB332 colors.
+ * Each color channel is blended independently using integer
+ * arithmetic to preserve the packed RGB332 representation.
+ */
 static uint8_t graphics_blend_color(uint8_t foreground, uint8_t background, int remaining, int duration) {
 
     if (remaining <= 0) {
@@ -817,6 +883,11 @@ static uint8_t graphics_blend_color(uint8_t foreground, uint8_t background, int 
     return (uint8_t)((r << 5) | (g << 2) | b);
 }
 
+/*
+ * Displays the current attempt number at the beginning
+ * of an attempt, then gradually fades the text toward
+ * the level's background color.
+ */
 static void graphics_draw_attempt(const GameState *state, const LevelTheme *theme) {
 
     // Only display during active gameplay
@@ -834,7 +905,8 @@ static void graphics_draw_attempt(const GameState *state, const LevelTheme *them
         color = graphics_blend_color(COLOR_TEXT_WHITE, theme->background, remaining, ATTEMPT_FADE_TICKS);
     }
 
-    // Build the attempt label without sprintf
+    // Format the attempt number manually to avoid standard
+    // library dependencies.
     char text[19] = "ATTEMPT ";
 
     char digits[10];
@@ -861,6 +933,13 @@ static void graphics_draw_attempt(const GameState *state, const LevelTheme *them
     graphics_draw_centered_text(ATTEMPT_TEXT_Y, text, color, ATTEMPT_TEXT_SCALE);
 }
 
+/*
+ * Renders the gameplay scene using the active level's theme.
+ * World coordinates are converted to screen coordinates by
+ * subtracting the horizontal camera position.
+ *
+ * Off-screen obstacles are culled to reduce rendering work.
+ */
 static void graphics_render_gameplay(const GameState *state) {
 
     const LevelTheme *theme = graphics_get_theme(state->active_level_index);
@@ -883,6 +962,7 @@ static void graphics_render_gameplay(const GameState *state) {
             continue;                  // Skip spikes outside the visible screen
         }
 
+        // Draw the outer triangle to form the spike border.
         graphics_draw_triangle(
             screen_x, 
             state->spikes[i].y, 
@@ -890,8 +970,9 @@ static void graphics_render_gameplay(const GameState *state) {
             state->spikes[i].height, 
             theme->spike_border, 
             state->spikes[i].upside_down
-        ); //Draw the spikes
+        ); 
 
+        // Draw a smaller inner triangle to create the spike interior.
         graphics_draw_triangle(
             screen_x + SPIKE_BORDER_WIDTH,
             state->spikes[i].y + SPIKE_BORDER_WIDTH,
@@ -990,6 +1071,11 @@ static void graphics_render_gameplay(const GameState *state) {
         graphics_render_overlay("VICTORY", "FLICK SW8 TO REPLAY", COLOR_TEXT_GREEN);
     }
 
+    /*
+    * Selects the appropriate renderer based on the game state.
+    * Pause, game-over and victory screens reuse the gameplay
+    * scene with a state-specific overlay.
+    */
     void graphics_render(const GameState *state) {
 
         if ( state == 0) {

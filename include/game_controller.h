@@ -1,3 +1,11 @@
+/*
+ * game_controller.h
+ * Author: Edward Åsbrinks
+ *
+ * Public interface for game initialization,
+ * control handling and gameplay updates.
+ */
+
 #ifndef GAME_CONTROLLER_H
 #define GAME_CONTROLLER_H
 

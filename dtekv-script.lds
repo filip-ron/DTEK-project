@@ -1,3 +1,13 @@
+/*
+ * dtekv-script.lds
+ * Provided by the IS1500 course at KTH.
+ *
+ * Defines the executable format, program memory layout,
+ * entry point and stack allocation for DTEK-V.
+ *
+ * Used without modification in this project.
+ */
+
 OUTPUT_FORMAT("elf32-littleriscv", "elf32-littleriscv",
 	      "elf32-littleriscv")
 OUTPUT_ARCH(riscv)

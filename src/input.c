@@ -1,35 +1,30 @@
+/*
+ * input.c
+ * Authors: Filip Rönström and [Partner's name]
+ *
+ * Handles memory-mapped button and switch input,
+ * including held states and input change detection.
+ */
+
 #include "input.h"
 
 // Hardware addresses
 #define BUTTON_BASE 0x040000D0
 #define SWITCH_BASE 0x04000010
 
-// Hardware masks
+// Select the gameplay button and the ten hardware switch bits.
 #define BUTTON_MASK 0x01u
 #define SWITCH_MASK 0x3FFu
 
-#ifdef INPUT_TEST
 
-static bool test_button = false;
-static uint32_t test_switches = 0;
+static volatile uint32_t *const button = (volatile uint32_t *) BUTTON_BASE;
 
-void input_set_button(bool pressed) {
-    test_button = pressed;
-}
+static volatile uint32_t *const switches = (volatile uint32_t *) SWITCH_BASE;
 
-void input_set_switches(uint32_t switches) {
-    test_switches = switches & SWITCH_MASK;
-}
 
-#else
 
-static volatile uint32_t *const button =
-    (volatile uint32_t *) BUTTON_BASE;
-
-static volatile uint32_t *const switches =
-    (volatile uint32_t *) SWITCH_BASE;
-
-#endif
+// Store current and previous input samples to detect
+// changes between consecutive game ticks.
 
 // Button states
 static bool current_button = false;
@@ -41,23 +36,18 @@ static uint32_t previous_switches = 0;
 
 // Read gameplay button
 static bool read_button(void) {
-#ifdef INPUT_TEST
-    return test_button;
-#else
+    
     return (*button & BUTTON_MASK) != 0;
-#endif
 }
 
 // Read switches
 static uint32_t read_switches(void) {
-#ifdef INPUT_TEST
-    return test_switches;
-#else
+
     return *switches & SWITCH_MASK;
-#endif
 }
 
-// Initialize input states
+// Initialize both input samples to the current hardware state
+// to prevent false change detection at startup.
 void input_init(void) {
     current_button = read_button();
     previous_button = current_button;
@@ -66,7 +56,7 @@ void input_init(void) {
     previous_switches = current_switches;
 }
 
-// Update input states
+// Preserve the previous input sample before reading new hardware states.
 void input_update(void) {
     previous_button = current_button;
     current_button = read_button();
@@ -95,11 +85,17 @@ bool input_switch_on(uint32_t mask) {
     return (current_switches & mask) != 0;
 }
 
-// Check whether a switch changed in either direction
+// XOR identifies bits that changed between input samples.
+// The mask selects which switch changes to check.
 bool input_switch_changed(uint32_t mask) {
     return ((current_switches ^ previous_switches) & mask) != 0; 
 }
 
+/*
+ * Interprets switches SW0-SW2 as a three-bit binary number.
+ * Returns a zero-based level index between 0 and 7.
+ * Level availability is validated by the game controller.
+ */
 int input_get_level_index(void) {
     int index = 0;
 

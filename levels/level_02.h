@@ -1,8 +1,16 @@
+/*
+ * level_02.h
+ * Authors: Filip Rönström and Edward Åsbrink
+ *
+ * Obstacle layout and configuration for level 2.
+ */
+
 #ifndef LEVEL_02_H
 #define LEVEL_02_H
 
 #include "level.h"
 
+// Spike positions, dimensions and orientations in world coordinates.
 static const Spike level_02_spikes[] = {
     {.x = 250, .y = 175, .height = 25, .width = 25, .upside_down = false},
     {.x = 275, .y = 175, .height = 25, .width = 25, .upside_down = false},
@@ -33,6 +41,7 @@ static const Spike level_02_spikes[] = {
     {.x = 4610, .y = 175, .height = 25, .width = 25, .upside_down = false},
 };
 
+// Block positions and dimensions in world coordinates.
 static const Block level_02_blocks[] = {
     {.x = 400, .y = 170, .height = 30, .width = 40},
     {.x = 440, .y = 150, .height = 50, .width = 45},
@@ -54,6 +63,7 @@ static const Block level_02_blocks[] = {
     {.x = 4440, .y = 150, .height = 50, .width = 45},
 };
 
+// Level configuration with automatically calculated obstacle counts.
 static const Level level_02 = {
     .spikes = level_02_spikes,
     .spike_count = sizeof(level_02_spikes) / sizeof(level_02_spikes[0]),

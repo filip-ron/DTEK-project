@@ -1,3 +1,13 @@
+/*
+ * boot.S
+ * Provided by the IS1500 course at KTH.
+ *
+ * Processor startup, register preservation,
+ * exception handling and interrupt dispatch.
+ *
+ * Used without modification in this project.
+ */
+ 
 .data
 .align 2
 welcome_msg: .asciz "================================================\n===== RISC-V Boot-Up Process Now Complete ======\n================================================\n"

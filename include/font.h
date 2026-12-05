@@ -1,3 +1,10 @@
+/*
+ * font.h
+ *
+ * 5x7 monospaced bitmap font.
+ * Bitmap data obtained from an external source. URL: https://fontstruct.com/fontstructions/show/357807/5x7_monospaced_pixel_font 
+ * Integrated into the project by Filip Rönström.
+ */
 #ifndef FONT_H
 #define FONT_H
 
@@ -6,6 +13,12 @@
 #define FONT_WIDTH 5
 #define FONT_HEIGHT 7
 #define FONT_SPACEING 1
+
+/**
+ * Each character in the table consists of seven bytes, each representing a row from top to bottom of the letter. 
+ * Each byte is read left to right.
+ * The hexadecimal number converted to binary where a set bit represents a "foreground" pixel.
+ */
 
 static const uint8_t font_letters[26][FONT_HEIGHT] = {
     {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, // A
