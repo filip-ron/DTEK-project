@@ -7,6 +7,7 @@
  */
 
 #include "dtekv-lib.h"
+#include <stddef.h>
 
 #define JTAG_UART ((volatile unsigned int*) 0x04000040)
 #define JTAG_CTRL ((volatile unsigned int*) 0x04000044)
@@ -69,4 +70,17 @@ void print_hex32 ( unsigned int x)
       hd += ('A' - 10);
     printc(hd);
   }   
+}
+
+/* Memory initialization for bare-metal execution. */
+void *memset(void *ptr, int value, size_t count)
+{
+    volatile unsigned char *p = ptr;
+
+    while (count > 0) {
+        *p++ = (unsigned char)value;
+        count--;
+    }
+
+    return ptr;
 }
