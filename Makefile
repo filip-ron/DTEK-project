@@ -12,7 +12,9 @@ OBJDUMP = $(TOOLCHAIN)objdump
 
 # Compiler configuration for the 32-bit RISC-V target.
 # Uses optimization level O3 without the standard library.
-CFLAGS = -Wall -nostdlib -O3 -mabi=ilp32 -march=rv32imzicsr -fno-builtin -Iinclude
+OPT ?= -O3
+
+CFLAGS = -Wall -nostdlib $(OPT) -mabi=ilp32 -march=rv32imzicsr -fno-builtin -Iinclude
 
 # Automatically discover C source files and derive object filenames.
 SOURCES = $(wildcard src/*.c)
