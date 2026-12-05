@@ -66,9 +66,6 @@ static void performance_test(void)
 
     performance_read(&before);
 
-    // Debug: verify first read
-    print("Initial counters read successfully\n");
-
 
     for (unsigned int i = 0; i < 10000; i++) {
         sum += i;
