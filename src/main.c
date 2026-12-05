@@ -61,13 +61,23 @@ static void performance_test(void)
 
     volatile unsigned int sum = 0;
 
+     // Debug: before reading counters
+    print("Reading initial counters...\n");
+
     performance_read(&before);
+
+    // Debug: verify first read
+    print("Initial counters read successfully\n");
+
 
     for (unsigned int i = 0; i < 10000; i++) {
         sum += i;
     }
 
     performance_read(&after);
+
+        // Debug: verify second read
+    print("Final counters read successfully\n");
 
     performance_diff(&before, &after, &result);
 
@@ -82,7 +92,7 @@ static void performance_test(void)
 int main(void) {
     
     performance_test();
-    
+
     GameState state;
 
     // Initialize hardware
