@@ -9,25 +9,25 @@ void performance_read(PerformanceCounters *counters) {
     asm volatile("csrr %0, minstret"
         : "=r"(counters->instructions)::"memory");
     
-    asm volatile("csrr %0, mhpcounter3"
+    asm volatile("csrr %0, mhpmcounter3"
         : "=r"(counters->memory_instructions)::"memory");
 
-    asm volatile("csrr %0, mhpcounter4"
+    asm volatile("csrr %0, mhpmcounter4"
         : "=r"(counters->icache_misses)::"memory");
     
-    asm volatile("csrr %0, mhpcounter5"
+    asm volatile("csrr %0, mhpmcounter5"
         : "=r"(counters->dcache_misses)::"memory");
 
-    asm volatile("csrr %0, mhpcounter6"
+    asm volatile("csrr %0, mhpmcounter6"
         : "=r"(counters->icache_stalls)::"memory");
 
-    asm volatile("csrr %0, mhpcounter7"
+    asm volatile("csrr %0, mhpmcounter7"
         : "=r"(counters->dcache_stalls)::"memory");
 
-    asm volatile("csrr %0, mhpcounter8"
+    asm volatile("csrr %0, mhpmcounter8"
         : "=r"(counters->hazard_stalls)::"memory");
 
-    asm volatile("csrr %0, mhpcounter9"
+    asm volatile("csrr %0, mhpmcounter9"
         : "=r"(counters->alu_stalls)::"memory");
 }
 
