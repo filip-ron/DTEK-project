@@ -167,6 +167,59 @@ static void benchmark_graphics(void)
     print("\nExperiment B: Graphics rendering\n");
     performance_print_totals(&totals);
 }
+static void benchmark_frame(void)
+{
+    GameState state;
+    PerformanceTotals totals = {0};
+
+    PerformanceCounters before;
+    PerformanceCounters after;
+    PerformanceCounters sample;
+
+    if (!benchmark_reset(&state)) {
+        print("Benchmark initialization failed\n");
+        return;
+    }
+
+    graphics_init();
+
+    for (int i = 0;
+         i < BENCHMARK_WARMUP + BENCHMARK_SAMPLES;
+         i++) {
+
+        if (state.status != GAME_RUNNING) {
+            if (!benchmark_reset(&state)) {
+                print("Benchmark reset failed\n");
+                return;
+            }
+        }
+
+        bool jump = benchmark_jump(i);
+
+        // Warmup frames.
+        if (i < BENCHMARK_WARMUP) {
+            game_update(&state, jump);
+            graphics_draw_frame(&state);
+            graphics_swap_buffers();
+            continue;
+        }
+
+        // Measure complete frame processing.
+        performance_read(&before);
+
+        game_update(&state, jump);
+        graphics_draw_frame(&state);
+        graphics_swap_buffers();
+
+        performance_read(&after);
+
+        performance_diff(&before, &after, &sample);
+        performance_accumulate(&totals, &sample);
+    }
+
+    print("\nExperiment C: Complete frame\n");
+    performance_print_totals(&totals);
+}
 
 void benchmark_run(void)
 {
@@ -175,6 +228,7 @@ void benchmark_run(void)
     benchmark_overhead();
     benchmark_logic();
     benchmark_graphics();
+    benchmark_frame();
 
     print("\nBenchmark complete\n");
 }
