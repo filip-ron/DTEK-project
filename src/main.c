@@ -13,6 +13,7 @@
 #include "timer.h"
 #include "input.h"
 #include "level.h"
+#include "performance.h"
 #include "dtekv-lib.h"
 
 // Halt execution if a processor exception occurs.
@@ -52,17 +53,35 @@ static void render_frame(const GameState *state) {
     graphics_swap_buffers();
 }
 
+static void performance_test(void)
+{
+    PerformanceCounters before;
+    PerformanceCounters after;
+    PerformanceCounters result;
+
+    volatile unsigned int sum = 0;
+
+    performance_read(&before);
+
+    for (unsigned int i = 0; i < 10000; i++) {
+        sum += i;
+    }
+
+    performance_read(&after);
+
+    performance_diff(&before, &after, &result);
+
+    print("\nHardware counter test\n");
+    print("Sum: ");
+    print_dec(sum);
+    print("\n");
+
+    performance_print(&result);
+}
+
 int main(void) {
-
-    print("\nPerformance analysis test\n");
-
-    print("Decimal: ");
-    print_dec(123456);
-    print("\n");
-
-    print("Hexadecimal: ");
-    print_hex32(123456);
-    print("\n");
+    
+    performance_test();
     
     GameState state;
 
