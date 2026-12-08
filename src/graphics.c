@@ -489,13 +489,11 @@ void graphics_init(void) {
  * This prevents drawing directly into the displayed frame.
  */
 void graphics_swap_buffers(void) {
-#ifndef GRAPHICS_TEST    
     vga_control[VGA_BUFFER_REG] = 0;
 
     while(vga_control[VGA_STATUS_REG] & 1) {}
 
     draw_buffer = (volatile uint8_t *) vga_control[VGA_BACKBUFFER_REG];
-#endif
 }
 
 static void graphics_draw_block(int x, int y, int width, int height, const LevelTheme *theme) {

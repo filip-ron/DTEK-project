@@ -1,6 +1,6 @@
 /*
  * game.c
- * Author: Filip Rönström
+ * Author: Filip Rönström & Edward Åsbrink
  * 
  *
  * Handles game state transitions, gameplay updates,

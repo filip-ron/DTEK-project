@@ -1,6 +1,6 @@
 /*
  * input.c
- * Authors: Filip Rönström and [Partner's name]
+ * Authors: Filip Rönström and Edward Åsbrink
  *
  * Handles memory-mapped button and switch input,
  * including held states and input change detection.
